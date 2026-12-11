@@ -1,6 +1,8 @@
 name: Nur screens (artifacts only)
 on:
   workflow_dispatch:
+  push:
+    branches: [design/nur]
 permissions:
   contents: read
 jobs:
