@@ -1,12 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نور: the dome and crescent mark, kept inside the adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M20,79 L88,79 L88,87 L20,87 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M27,76 L27,52 L35,52 L35,76 Z M73,76 L73,52 L81,52 L81,76 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M39,76 L39,57 C39,48 45,41 54,36 C63,41 69,48 69,57 L69,76 Z" />
-    <path android:fillColor="#174C3B" android:pathData="M49,76 L49,64 C49,58 59,58 59,64 L59,76 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M52,30 L54,21 L56,30 Z M52,20 L56,20 L56,23 L52,23 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M14,50 L20,50 L20,76 L14,76 Z M12,46 L22,46 L17,39 Z M86,50 L92,50 L92,76 L86,76 Z M84,46 L94,46 L89,39 Z" />
+    <group
+        android:scaleX="0.17442"
+        android:scaleY="0.17442"
+        android:translateX="9.35"
+        android:translateY="2.2">
+        <path
+            android:pathData="M 290.7 274.7 A 52 52 0 1 1 290.7 197.3 A 43 43 0 1 0 290.7 274.7 Z"
+            android:fillColor="#FFE9B45C" />
+        <path
+            android:pathData="M 152 404 L 152 392 A 104 104 0 0 1 360 392 L 360 404 Z"
+            android:fillColor="#FFE9B45C" />
+        <path
+            android:pathData="M 104 404 L 104 288 L 116 268 L 128 288 L 128 404 Z"
+            android:fillColor="#FFE9B45C" />
+        <path
+            android:pathData="M 384 404 L 384 288 L 396 268 L 408 288 L 408 404 Z"
+            android:fillColor="#FFE9B45C" />
+        <path
+            android:pathData="M 84 406 L 428 406 L 428 410 L 84 410 Z"
+            android:fillColor="#38F4EFE6" />
+    </group>
 </vector>

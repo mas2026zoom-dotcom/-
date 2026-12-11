@@ -469,17 +469,26 @@ private fun MushafDownloadCard(
     state: MushafDownloadState,
     onDownload: () -> Unit,
     onDismiss: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDark: Boolean = false
 ) {
+    // The same card is shown on the ink index screen and on the paper mushaf
+    // screen, so every text tone has a dark and a paper value.
+    val titleTone = if (onDark) Nur.Cream else QuranInk
+    val bodyTone = if (onDark) Nur.Cream.copy(alpha = 0.78f) else QuranInk.copy(alpha = 0.62f)
+    val metaTone = if (onDark) Nur.Cream.copy(alpha = 0.82f) else QuranInk.copy(alpha = 0.7f)
+    val quietTone = if (onDark) Nur.Cream.copy(alpha = 0.72f) else QuranInk.copy(alpha = 0.6f)
+    val edgeTone = if (onDark) Nur.Cream.copy(alpha = 0.16f) else QuranInk.copy(alpha = 0.18f)
+    val actionTone = if (onDark) Nur.Amber else Lux.GoldDeep
     Column(
-        modifier.fillMaxWidth().border(1.dp, QuranInk.copy(alpha = 0.18f), RoundedCornerShape(2.dp)).padding(18.dp),
+        modifier.fillMaxWidth().border(1.dp, edgeTone, RoundedCornerShape(2.dp)).padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("تنزيل المصحف", color = QuranInk, fontFamily = Amiri, fontSize = 20.sp)
+        Text("تنزيل المصحف", color = titleTone, fontFamily = Amiri, fontSize = 20.sp)
         Spacer(Modifier.height(6.dp))
         Text(
             "صفحات المصحف (٦٠٤ صفحة، نحو ٩٥ ميجابايت) تنزل مرة واحدة، وبعدها يفتح المصحف بدون إنترنت. يعمل على الواي فاي أو بيانات الجوال.",
-            color = QuranInk.copy(alpha = 0.62f), fontSize = 10.5.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
+            color = bodyTone, fontSize = 10.5.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
         )
         if (state.downloading) {
             val done = state.progress?.first ?: 0L
@@ -489,29 +498,30 @@ private fun MushafDownloadCard(
             LinearProgressIndicator(
                 progress = { fraction },
                 modifier = Modifier.fillMaxWidth().height(2.dp),
-                color = Lux.GoldDeep, trackColor = QuranInk.copy(alpha = 0.14f)
+                color = if (onDark) Nur.Amber else Lux.GoldDeep,
+                trackColor = if (onDark) Nur.Cream.copy(alpha = 0.14f) else QuranInk.copy(alpha = 0.14f)
             )
             Spacer(Modifier.height(6.dp))
-            Text(megabytes(done) + " من " + megabytes(total) + " م.ب", color = QuranInk.copy(alpha = 0.7f), fontSize = 10.sp)
+            Text(megabytes(done) + " من " + megabytes(total) + " م.ب", color = metaTone, fontSize = 10.sp)
         } else {
             state.error?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(it, color = Color(0xFFB3261E), fontSize = 10.sp, textAlign = TextAlign.Center)
+                Text(it, color = if (onDark) Color(0xFFE08A7A) else Color(0xFFB3261E), fontSize = 10.sp, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.border(1.dp, Lux.GoldDeep.copy(alpha = 0.65f), RoundedCornerShape(2.dp))
+                    Modifier.border(1.dp, actionTone.copy(alpha = 0.7f), RoundedCornerShape(2.dp))
                         .clickable(onClick = onDownload).padding(horizontal = 18.dp, vertical = 10.dp)
                 ) {
                     Text(
                         if (state.error == null) "تنزيل المصحف" else "إعادة المحاولة",
-                        color = Lux.GoldDeep, fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic
+                        color = actionTone, fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic
                     )
                 }
                 if (onDismiss != null) {
                     TextButton(onClick = onDismiss) {
-                        Text("لاحقًا", color = QuranInk.copy(alpha = 0.6f), fontSize = 11.sp, fontFamily = PlexArabic)
+                        Text("لاحقًا", color = quietTone, fontSize = 11.sp, fontFamily = PlexArabic)
                     }
                 }
             }
@@ -554,8 +564,8 @@ internal fun QuranSection(open: (Int) -> Unit, back: () -> Unit, initialTab: Int
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("القرآن الكريم", color = nur.text, fontFamily = Amiri, fontSize = 22.sp, textAlign = TextAlign.End)
                 Text(
-                    "مصحف المدينة · ٦٠٤ صفحات", color = nur.faint, fontSize = 8.5.sp,
-                    letterSpacing = 2.sp, fontFamily = PlexArabic, textAlign = TextAlign.End
+                    "مصحف المدينة · ٦٠٤ صفحات", color = nur.text.copy(alpha = 0.72f), fontSize = 10.sp,
+                    letterSpacing = 1.2.sp, fontFamily = PlexArabic, textAlign = TextAlign.End
                 )
             }
         }
@@ -564,7 +574,8 @@ internal fun QuranSection(open: (Int) -> Unit, back: () -> Unit, initialTab: Int
             MushafDownloadCard(
                 state = download,
                 onDownload = { download.start(context, scope) },
-                onDismiss = { download.dismissed = true }
+                onDismiss = { download.dismissed = true },
+                onDark = true
             )
             Spacer(Modifier.height(12.dp))
         }
@@ -658,7 +669,7 @@ private fun JuzBand(juz: QuranJuz, onClick: () -> Unit) {
         Text(arabicNumber(juz.page), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.width(40.dp))
         Text(
             "الجزء " + arabicNumber(juz.number),
-            color = Lux.GoldDeep, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+            color = Nur.Amber, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.End, modifier = Modifier.weight(1f)
         )
     }
@@ -802,7 +813,7 @@ private fun QuranSearch(data: QuranData, onClose: () -> Unit, onOpenPage: (Int) 
                     ) {
                         Text(
                             (surah?.name ?: "") + " - آية " + arabicNumber(verse.ayah),
-                            color = Lux.GoldDeep, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                            color = Nur.Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold
                         )
                         Text(verse.text, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, textAlign = TextAlign.End)
                     }
