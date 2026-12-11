@@ -14,6 +14,7 @@ import android.util.Log
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -471,14 +472,14 @@ private fun MushafDownloadCard(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x14FFFFFF)).padding(16.dp),
+        modifier.fillMaxWidth().border(1.dp, QuranInk.copy(alpha = 0.18f), RoundedCornerShape(2.dp)).padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("تنزيل المصحف", color = Color(0xFFFBF3DC), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("تنزيل المصحف", color = QuranInk, fontFamily = Amiri, fontSize = 20.sp)
         Spacer(Modifier.height(6.dp))
         Text(
             "صفحات المصحف (٦٠٤ صفحة، نحو ٩٥ ميجابايت) تنزل مرة واحدة، وبعدها يفتح المصحف بدون إنترنت. يعمل على الواي فاي أو بيانات الجوال.",
-            color = QuranInk.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center
+            color = QuranInk.copy(alpha = 0.62f), fontSize = 10.5.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
         )
         if (state.downloading) {
             val done = state.progress?.first ?: 0L
@@ -487,10 +488,11 @@ private fun MushafDownloadCard(
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(
                 progress = { fraction },
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                color = Lux.GoldDeep, trackColor = QuranInk.copy(alpha = 0.14f)
             )
             Spacer(Modifier.height(6.dp))
-            Text(megabytes(done) + " من " + megabytes(total) + " م.ب", color = Color(0xFFFBF3DC).copy(alpha = 0.9f), fontSize = 12.sp)
+            Text(megabytes(done) + " من " + megabytes(total) + " م.ب", color = QuranInk.copy(alpha = 0.7f), fontSize = 10.sp)
         } else {
             state.error?.let {
                 Spacer(Modifier.height(8.dp))
@@ -498,11 +500,22 @@ private fun MushafDownloadCard(
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = onDownload) {
-                    Text(if (state.error == null) "تنزيل المصحف" else "إعادة المحاولة", fontSize = 14.sp)
+                Button(
+                    onClick = onDownload,
+                    shape = RoundedCornerShape(2.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = Lux.GoldDeep, contentColor = Color(0xFFFDF8EE)
+                    )
+                ) {
+                    Text(
+                        if (state.error == null) "تنزيل المصحف" else "إعادة المحاولة",
+                        fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic
+                    )
                 }
                 if (onDismiss != null) {
-                    TextButton(onClick = onDismiss) { Text("لاحقًا", color = QuranInk.copy(alpha = 0.7f), fontSize = 14.sp) }
+                    TextButton(onClick = onDismiss) {
+                        Text("لاحقًا", color = QuranInk.copy(alpha = 0.6f), fontSize = 11.sp, fontFamily = PlexArabic)
+                    }
                 }
             }
         }
@@ -541,9 +554,12 @@ internal fun QuranSection(open: (Int) -> Unit, back: () -> Unit, initialTab: Int
                 }, size = 42.dp)
                 GlassIconButton(Icons.Outlined.MoreVert, "مصادر وتراخيص", { sourcesOpen = true }, size = 42.dp)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("قرآن", color = MaterialTheme.colorScheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End)
-                Box(Modifier.width(36.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Lux.goldBrush))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("القرآن الكريم", color = nur.text, fontFamily = Amiri, fontSize = 22.sp, textAlign = TextAlign.End)
+                Text(
+                    "مصحف المدينة · ٦٠٤ صفحات", color = nur.faint, fontSize = 8.5.sp,
+                    letterSpacing = 2.sp, fontFamily = PlexArabic, textAlign = TextAlign.End
+                )
             }
         }
 
@@ -585,25 +601,11 @@ internal fun QuranSection(open: (Int) -> Unit, back: () -> Unit, initialTab: Int
 @Composable
 private fun QuranTabs(selected: Int, onSelect: (Int) -> Unit) {
     val labels = listOf("المرجعيات", "الجزء", "سورة")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth()) {
         labels.forEachIndexed { position, label ->
             val index = labels.size - 1 - position
-            val active = index == selected
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onSelect(index) }.padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    label,
-                    color = if (active) Lux.Gold else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
-                    fontSize = 14.sp
-                )
-                Spacer(Modifier.height(6.dp))
-                Box(
-                    Modifier.width(54.dp).height(2.5.dp).clip(RoundedCornerShape(2.dp))
-                        .background(if (active) Lux.goldBrush else SolidColor(Color.Transparent))
-                )
+            Box(Modifier.weight(1f)) {
+                PillTab(label, index == selected, { onSelect(index) }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -905,12 +907,12 @@ internal fun MushafScreen(startPage: Int, back: () -> Unit, autodownload: Boolea
                 Icon(
                     if (marked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
                     "حفظ الصفحة",
-                    tint = if (marked) Lux.GoldDeep else QuranGreen,
+                    tint = if (marked) Lux.GoldDeep else QuranInk.copy(alpha = 0.65f),
                     modifier = Modifier.size(22.dp)
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(surah?.name ?: "", color = QuranGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(surah?.name ?: "", color = QuranInk, fontFamily = Amiri, fontSize = 17.sp)
                 Text(
                     "صفحة " + arabicNumber(page) + "، جزء " + arabicNumber(juz?.number ?: 1),
                     color = QuranInk.copy(alpha = 0.62f), fontSize = 11.sp
@@ -920,7 +922,7 @@ internal fun MushafScreen(startPage: Int, back: () -> Unit, autodownload: Boolea
                 Modifier.size(40.dp).clip(CircleShape).clickable(onClick = back),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.ArrowBack, "رجوع", tint = QuranGreen, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.ArrowBack, "رجوع", tint = QuranInk.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
             }
         }
 

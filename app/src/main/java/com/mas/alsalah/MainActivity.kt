@@ -897,7 +897,7 @@ private fun arabicDigits(value: String): String {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     arabicDigits("$count"), color = t.accent, fontFamily = PlexArabic,
-                    fontWeight = FontWeight.Light, fontSize = 20.sp
+                    fontWeight = FontWeight.Light, fontSize = 24.sp
                 )
                 Text(
                     "من " + arabicDigits("${item.repetitions}"), color = t.faint,
@@ -1096,9 +1096,7 @@ private fun arabicDigits(value: String): String {
                     color=MaterialTheme.colorScheme.primary,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
                 locationMessage?.let{Text(it,color=MaterialTheme.colorScheme.primary,fontSize=12.sp)}
                 manualLocationStatus?.let{Text(it,color=MaterialTheme.colorScheme.primary,fontSize=12.sp)}
-                Button(onClick=locate,modifier=Modifier.fillMaxWidth()){
-                    Icon(Icons.Outlined.MyLocation,null);Spacer(Modifier.width(8.dp));Text("تحديد موقعي تلقائيًا")
-                }
+                GoldButton("تحديد موقعي تلقائيًا", locate, Modifier.fillMaxWidth(), Icons.Outlined.MyLocation)
             }
             GlassCard(Modifier.fillMaxWidth()) {
                 Text("تحديد الموقع يدويًا",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface)
@@ -1215,30 +1213,35 @@ private fun arabicDigits(value: String): String {
                 val allPrayerAlertsEnabled = prayers.all { settings.alertFor(it).enabled }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    shape = RoundedCornerShape(2.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, nur.hair)
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = { setAllPrayerAlertsEnabled(!allPrayerAlertsEnabled) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor =
-                                if (allPrayerAlertsEnabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)) {
-                            Text(if (allPrayerAlertsEnabled) "إيقاف الكل" else "تشغيل الكل")
+                        Box(
+                            Modifier.border(1.dp, nur.accent.copy(alpha = 0.55f), RoundedCornerShape(2.dp))
+                                .clickable { setAllPrayerAlertsEnabled(!allPrayerAlertsEnabled) }
+                                .padding(horizontal = 14.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                if (allPrayerAlertsEnabled) "إيقاف الكل" else "تشغيل الكل",
+                                color = nur.accent, fontSize = 11.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic
+                            )
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                            Text("التحكم في الصلوات الخمس", fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                            Text("يمكن تخصيص كل صلاة بشكل مستقل", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 10.sp)
+                            Text("التحكم في الصلوات الخمس", color = nur.text, fontFamily = Amiri, fontSize = 17.sp)
+                            Text(
+                                "يمكن تخصيص كل صلاة بشكل مستقل", color = nur.faint,
+                                fontSize = 8.5.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic
+                            )
                         }
                     }
                 }
 
                 GlassCard(Modifier.fillMaxWidth()) {
                     val ctx = androidx.compose.ui.platform.LocalContext.current
-                    Button(onClick = {
+                    GoldButton("تجربة التنبيه الصوتي", {
                         runCatching {
                             val i = android.content.Intent(ctx, com.mas.alsalah.notifications.PrayerSpeechService::class.java)
                                 .putExtra("speech_text", "اقتربت صلاة العصر")
@@ -1246,7 +1249,7 @@ private fun arabicDigits(value: String): String {
                                 .putExtra("speech_volume", 100)
                             ctx.startForegroundService(i)
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("تجربة التنبيه الصوتي \"اقتربت الصلاة\"") }
+                    }, Modifier.fillMaxWidth())
                 }
 
                 prayers.forEach { prayer ->
@@ -1259,8 +1262,16 @@ private fun arabicDigits(value: String): String {
                     GlassCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween) {
-                            Switch(checked = alert.enabled,
-                                onCheckedChange = { saveAlert(prayer, alert.copy(enabled = it, sound = AlertSound.TAKBEER)) })
+                            Switch(
+                                checked = alert.enabled,
+                                onCheckedChange = { saveAlert(prayer, alert.copy(enabled = it, sound = AlertSound.TAKBEER)) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = nur.accent, checkedTrackColor = nur.accent.copy(alpha = 0.28f),
+                                    checkedBorderColor = nur.accent.copy(alpha = 0.55f),
+                                    uncheckedThumbColor = nur.faint, uncheckedTrackColor = Color.Transparent,
+                                    uncheckedBorderColor = nur.hair
+                                )
+                            )
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("صلاة $prayer", fontSize = 16.sp, fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface)
@@ -1382,16 +1393,16 @@ private fun PermissionStatusRow(
             Text(title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         }
         if (!enabled) {
-            Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.Check, null)
-                Spacer(Modifier.width(7.dp))
-                Text(actionLabel)
-            }
+            GoldButton(actionLabel, onClick, Modifier.fillMaxWidth(), Icons.Outlined.Check)
         } else {
-            OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), enabled = false) {
-                Icon(Icons.Outlined.CheckCircle, null)
-                Spacer(Modifier.width(7.dp))
-                Text(actionLabel)
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).border(1.dp, nur.hair, RoundedCornerShape(2.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(Icons.Outlined.CheckCircle, null, tint = nur.faint, modifier = Modifier.size(15.dp))
+                    Text(actionLabel, color = nur.faint, fontSize = 11.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic)
+                }
             }
         }
     }
@@ -1421,7 +1432,15 @@ private fun SettingSwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(
+            checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = nur.accent, checkedTrackColor = nur.accent.copy(alpha = 0.28f),
+                checkedBorderColor = nur.accent.copy(alpha = 0.55f),
+                uncheckedThumbColor = nur.faint, uncheckedTrackColor = Color.Transparent,
+                uncheckedBorderColor = nur.hair, disabledUncheckedThumbColor = nur.faint
+            )
+        )
         Text(title, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
@@ -1529,15 +1548,16 @@ private fun TasbeehPage(initialCount: Int, target: Int, save: (Int, Int) -> Unit
             Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(238.dp).clip(CircleShape).clickable(onClick = tap),
             contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.fillMaxSize().border(1.dp, t.hair, CircleShape))
+            Box(Modifier.fillMaxSize().border(1.5.dp, t.accent.copy(alpha = 0.16f), CircleShape))
             ProgressRing(
                 (count.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f),
-                Modifier.fillMaxSize().padding(8.dp), stroke = 1.5.dp, color = t.accent, track = t.hair
+                Modifier.fillMaxSize().padding(7.dp), stroke = 2.dp, color = t.accent,
+                track = t.accent.copy(alpha = 0.10f)
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     arabicDigits("$count"), color = t.accent, fontFamily = PlexArabic,
-                    fontWeight = FontWeight.Light, fontSize = 68.sp, lineHeight = 74.sp
+                    fontWeight = FontWeight.Light, fontSize = 78.sp, lineHeight = 84.sp
                 )
                 Text("من " + arabicDigits("$goal"), color = t.faint, fontSize = 11.sp, letterSpacing = 1.6.sp, fontFamily = PlexArabic)
             }
