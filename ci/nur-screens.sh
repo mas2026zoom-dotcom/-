@@ -68,7 +68,31 @@ ensure_home() {
   done
   return 1
 }
-ensure_home
+set_city_manually() {
+  adb shell am start -S -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
+  tap_text "المزيد"; sleep 3
+  tap_text "الإعدادات"; sleep 4
+  tap_text "الموقع والمدينة"; sleep 5
+  tap_text "تحديد الموقع يدويًا"; sleep 2
+  tap_text "المحافظة"; sleep 3
+  for i in $(seq 1 8); do
+    if has "البحيرة"; then tap_text "البحيرة"; break; fi
+    adb shell input swipe 540 1800 540 1200 300; sleep 1
+  done
+  sleep 2
+  tap_text "المركز"; sleep 3
+  for i in $(seq 1 8); do
+    if has "رشيد"; then tap_text "رشيد"; break; fi
+    adb shell input swipe 540 1800 540 1200 300; sleep 1
+  done
+  sleep 2
+  tap_text "حفظ الموقع المختار"; sleep 8
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  tap_text "الرئيسية"; sleep 4
+}
+set_city_manually
+wait_for "المغرب" || true
 sleep 3
 shot 01-home
 adb shell input swipe 540 1800 540 900 400; sleep 2; shot 02-home-scrolled
