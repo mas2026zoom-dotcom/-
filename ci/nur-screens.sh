@@ -23,7 +23,14 @@ adb shell wm dismiss-keyguard || true
 adb install -r apk/app-debug.apk || exit 1
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
 adb shell cmd uimode night yes || true
-# keep a location fix alive for the whole run: Rosetta, Egypt (lon lat)
+# make a real GPS fix available to the fused provider: Rosetta, Egypt
+adb shell cmd location providers add-test-provider gps --requiresNetwork false --requiresSatellite false --requiresCell false --hasMonetaryCost false --supportsAltitude true --supportsSpeed true --supportsBearing true --powerRequirement 1 --accuracy 1 || true
+adb shell cmd location providers set-test-provider-enabled gps true || true
+adb shell cmd location providers set-test-provider-location gps --location 31.4046,30.4187 --accuracy 5 || true
+adb shell cmd location providers add-test-provider network --requiresNetwork false --requiresSatellite false --requiresCell false --hasMonetaryCost false --supportsAltitude false --supportsSpeed false --supportsBearing false --powerRequirement 1 --accuracy 1 || true
+adb shell cmd location providers set-test-provider-enabled network true || true
+adb shell cmd location providers set-test-provider-location network --location 31.4046,30.4187 --accuracy 20 || true
+# and keep the emulator GPS fed for the whole run: Rosetta, Egypt (lon lat)
 ( for i in $(seq 1 500); do adb emu geo fix 30.41 31.40 > /dev/null 2>&1; sleep 4; done ) &
 GEO_PID=$!
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
@@ -89,8 +96,8 @@ adb shell am start -S -n $PKG/.MainActivity --es open quran --es tab juz; sleep 
 adb shell am start -S -n $PKG/.MainActivity --es open quran --es tab bookmarks; sleep 7; shot 16-quran-bookmarks
 adb shell am start -S -n $PKG/.MainActivity --es open quran --es download 1; sleep 12; shot 25-quran-download-progress
 ready=0
-for try in $(seq 1 40); do
-  sleep 20
+for try in $(seq 1 6); do
+  sleep 15
   adb shell am start -S -n $PKG/.MainActivity --es open mushaf:1 > /dev/null 2>&1
   sleep 6
   if has "سورة الفاتحة"; then ready=1; echo "mushaf ready after $try"; break; fi

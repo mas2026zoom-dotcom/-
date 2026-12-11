@@ -500,16 +500,13 @@ private fun MushafDownloadCard(
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = onDownload,
-                    shape = RoundedCornerShape(2.dp),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = Lux.GoldDeep, contentColor = Color(0xFFFDF8EE)
-                    )
+                Box(
+                    Modifier.border(1.dp, Lux.GoldDeep.copy(alpha = 0.65f), RoundedCornerShape(2.dp))
+                        .clickable(onClick = onDownload).padding(horizontal = 18.dp, vertical = 10.dp)
                 ) {
                     Text(
                         if (state.error == null) "تنزيل المصحف" else "إعادة المحاولة",
-                        fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic
+                        color = Lux.GoldDeep, fontSize = 12.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic
                     )
                 }
                 if (onDismiss != null) {
