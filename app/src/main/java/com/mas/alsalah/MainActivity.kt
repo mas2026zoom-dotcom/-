@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
             "LIGHT" -> false
             else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         }
-        val initialBarColor = if (initialDark) android.graphics.Color.rgb(3, 20, 14) else android.graphics.Color.rgb(237, 245, 240)
+        val initialBarColor = if (initialDark) android.graphics.Color.rgb(8, 8, 11) else android.graphics.Color.rgb(247, 243, 234)
         window.statusBarColor = initialBarColor
         window.navigationBarColor = initialBarColor
         window.setBackgroundDrawable(ColorDrawable(initialBarColor))
@@ -299,37 +299,10 @@ private val duas = listOf(
         "LIGHT" -> false
         else -> systemDark
     }
-    val appColors = if (isDark) {
-        darkColorScheme(
-            primary = Color(0xFFF2CB6B), onPrimary = Color(0xFF2A1D03),
-            background = Color(0xFF04140E), surface = Color(0xFF0C2218),
-            onSurface = Color(0xFFF6F2E4), surfaceVariant = Color(0xFF16352A),
-            onSurfaceVariant = Color(0xFFABC5B7), outline = Color(0x33FFFFFF),
-            secondary = Color(0xFF6FE0B0), onSecondary = Color(0xFF04140E),
-            secondaryContainer = Color(0xFF1B5E45), onSecondaryContainer = Color(0xFFFFE9A8)
-        )
-    } else {
-        lightColorScheme(
-            primary = Color(0xFF0B6B4A), onPrimary = Color.White, background = Color(0xFFEDF5F0),
-            surface = Color(0xFFFFFFFF), onSurface = Color(0xFF0E2A1F),
-            surfaceVariant = Color(0xFFDCEBE1), onSurfaceVariant = Color(0xFF4F6B5E),
-            outline = Color(0x330B6B4A), secondary = Color(0xFFA67C1F), onSecondary = Color.White,
-            secondaryContainer = Color(0xFFCFE9DA), onSecondaryContainer = Color(0xFF0B3D2B)
-        )
-    }
-    MaterialTheme(
-        colorScheme = appColors,
-        shapes = Shapes(
-            extraSmall = RoundedCornerShape(8.dp),
-            small = RoundedCornerShape(12.dp),
-            medium = RoundedCornerShape(16.dp),
-            large = RoundedCornerShape(20.dp),
-            extraLarge = RoundedCornerShape(26.dp)
-        )
-    ) {
+    NurTheme(isDark = isDark) {
         SideEffect {
             (context as? MainActivity)?.window?.let { window ->
-                val bar = if (isDark) android.graphics.Color.rgb(3, 20, 14) else android.graphics.Color.rgb(237, 245, 240)
+                val bar = if (isDark) android.graphics.Color.rgb(8, 8, 11) else android.graphics.Color.rgb(247, 243, 234)
                 window.statusBarColor = bar
                 window.navigationBarColor = bar
                 window.decorView.systemUiVisibility = if (isDark) 0 else
@@ -401,13 +374,14 @@ private val duas = listOf(
             LaunchedEffect(Unit) { delay(900); splash = false }
             val splashAlpha by animateFloatAsState(if (splash) 1f else 0f, tween(450), label = "splash")
             if (splashAlpha > 0.01f) {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = splashAlpha }.background(if (isDark) Lux.Night else Color(0xFFEDF5F0)),
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = splashAlpha }.background(if (isDark) Nur.Ink else Nur.Paper),
                     contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Image(painterResource(R.drawable.logo_full), contentDescription = null,
-                            modifier = Modifier.size(150.dp).clip(RoundedCornerShape(38.dp)), contentScale = ContentScale.Fit)
-                        Text("الصلاة", color = MaterialTheme.colorScheme.primary, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("AL-SALAH", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, letterSpacing = 4.sp)
+                            modifier = Modifier.size(112.dp).clip(CircleShape), contentScale = ContentScale.Fit)
+                        Text("المؤذن", color = MaterialTheme.colorScheme.onSurface, fontFamily = Amiri, fontSize = 30.sp)
+                        Text("AL-SALAH", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp,
+                            letterSpacing = 5.sp, fontFamily = PlexArabic)
                     }
                 }
             }
@@ -445,16 +419,18 @@ private fun storeSavedSet(context: Context, key: String, values: Set<String>) {
             delay(1000)
         }
     }
+    val t = nur
     val remaining = Duration.between(now, nextPrayerAt).seconds.coerceAtLeast(0)
-    val total = if (startAt == null) 0L else Duration.between(startAt, nextPrayerAt).seconds
-    val progress = if (total <= 0L) 0f else (1f - remaining.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-    Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-        ProgressRing(progress, Modifier.fillMaxSize(), stroke = 7.dp)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("%02d:%02d:%02d".format(remaining / 3600, (remaining % 3600) / 60, remaining % 60),
-                color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("متبقي على الأذان", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp)
-        }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            "%02d:%02d:%02d".format(remaining / 3600, (remaining % 3600) / 60, remaining % 60),
+            color = t.dim, fontSize = 15.sp, fontWeight = FontWeight.Light,
+            letterSpacing = 7.sp, fontFamily = PlexArabic
+        )
+        Text(
+            "متبقي على الأذان", color = t.faint, fontSize = 8.sp,
+            letterSpacing = 2.8.sp, fontFamily = PlexArabic, modifier = Modifier.padding(top = 7.dp)
+        )
     }
 }
 
@@ -476,10 +452,11 @@ private fun prayerIcon(name: String) = when (name) {
     LaunchedEffect(zone) {
         while (true) {
             now = ZonedDateTime.now(zone)
-            delay(60_000)
+            delay(20_000)
         }
     }
-    val prayerRows = prayers?.let { rows(it).filter { row -> row.first != "الشروق" } }.orEmpty()
+    val t = nur
+    val prayerRows = prayers?.let { p -> rows(p).filter { it.first != "الشروق" } }.orEmpty()
     val nextPrayer = remember(prayers, now.toLocalDate(), now.minute, now.hour, latitude, longitude, method) {
         if (prayers == null || latitude == null || longitude == null) null else {
             val upcoming = prayerRows.firstOrNull { it.second.isAfter(now.toLocalTime()) }
@@ -500,111 +477,115 @@ private fun prayerIcon(name: String) = when (name) {
             else -> prayerRows.lastOrNull()?.let { d.minusDays(1).atTime(it.second).atZone(zone) }
         }
     }
-    Page {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Image(painterResource(R.drawable.logo_full), contentDescription = "شعار الصلاة",
-                    modifier = Modifier.size(50.dp).clip(RoundedCornerShape(15.dp)), contentScale = ContentScale.Fit)
-                Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("AL-SALAH", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
-                    Text("صلاتك في وقتها", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            Row(Modifier.glass(RoundedCornerShape(50)).clickable(onClick = locate).padding(horizontal = 13.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(city.ifBlank { "حدد موقعك" }, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                Icon(Icons.Outlined.MyLocation, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-            }
-        }
-        Text(now.format(DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", Locale("ar"))),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
-            modifier = Modifier.align(Alignment.End))
-        Box(
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(32.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF117A55), Color(0xFF0A4A35), Color(0xFF052A1E))))
-                .border(1.dp, Brush.linearGradient(listOf(Lux.Gold.copy(alpha = 0.9f), Lux.Gold.copy(alpha = 0.10f), Lux.Gold.copy(alpha = 0.55f))), RoundedCornerShape(32.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top
         ) {
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 60.dp, y = (-60).dp).size(210.dp)
-                    .background(Brush.radialGradient(listOf(Lux.Gold.copy(alpha = 0.34f), Color.Transparent)), CircleShape)
-            )
-            Image(painterResource(R.drawable.logo_full), contentDescription = null,
-                modifier = Modifier.align(Alignment.BottomStart).offset(x = (-34).dp, y = 38.dp).size(150.dp)
-                    .graphicsLayer { alpha = 0.10f },
-                contentScale = ContentScale.Fit)
-            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.End) {
-                if (nextPrayer != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        HeroCountdown(nextPrayer.second, prevAt, use24Hour)
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("الصلاة القادمة", color = Color.White.copy(alpha = 0.74f), fontSize = 12.sp)
-                            Text(nextPrayer.first, color = Lux.GoldSoft, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
-                            Row(Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(time(nextPrayer.second.toLocalTime(), use24Hour), color = Color.White,
-                                    fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                Icon(Icons.Outlined.AccessTime, null, tint = Lux.Gold, modifier = Modifier.size(15.dp))
-                            }
-                        }
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("مواقيت الصلاة", color = Lux.GoldSoft, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("حدد موقعك لحساب المواقيت بدقة", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    GoldButton("تحديد الموقع", locate, Modifier.fillMaxWidth(), Icons.Outlined.MyLocation)
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.clickable(onClick = locate)
+            ) {
+                Icon(Icons.Outlined.Place, null, tint = t.accent.copy(alpha = 0.85f), modifier = Modifier.size(11.dp))
+                Text(city.ifBlank { "حدد موقعك" }, color = t.mute, fontSize = 10.sp,
+                    letterSpacing = 1.2.sp, fontFamily = PlexArabic, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    HijrahDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ar"))),
+                    color = t.text, fontFamily = Amiri, fontSize = 16.sp
+                )
+                Text(
+                    now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM yyyy", Locale("ar"))),
+                    color = t.faint, fontSize = 9.sp, letterSpacing = 1.8.sp, fontFamily = PlexArabic
+                )
             }
         }
-        SectionTitle("مواقيت اليوم", "عرض الكل", openPrayer)
-        if (prayers == null) {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text("فعّل الموقع لعرض مواقيت الصلاة المحسوبة لمكانك.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
-                GoldButton("تحديد الموقع الآن", locate, Modifier.fillMaxWidth())
-            }
-        } else {
-            val shown = rows(prayers).filter { showSunrise || it.first != "الشروق" }
-            val nowTime = now.toLocalTime()
-            shown.forEach { row ->
-                val isNext = row.first == nextPrayer?.first
-                val passed = !isNext && !row.second.isAfter(nowTime)
-                Row(
-                    Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp), isNext)
-                        .padding(horizontal = 16.dp, vertical = 12.dp).graphicsLayer { alpha = if (passed) 0.55f else 1f },
-                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(time(row.second, use24Hour),
-                        color = if (isNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (isNext) Text("القادمة", color = Lux.OnGold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(50)).background(Lux.goldBrush).padding(horizontal = 9.dp, vertical = 3.dp))
-                        Text(row.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp,
-                            fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.SemiBold)
-                        IconBadge(prayerIcon(row.first), size = 38.dp)
-                    }
-                }
+        Column(Modifier.fillMaxWidth().padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (nextPrayer != null) {
+                Text("الصلاة القادمة", color = t.accent.copy(alpha = 0.62f), fontSize = 9.sp,
+                    letterSpacing = 3.4.sp, fontFamily = PlexArabic)
+                Text(nextPrayer.first, color = t.text, fontFamily = Amiri, fontSize = 60.sp,
+                    lineHeight = 68.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(time(nextPrayer.second.toLocalTime(), use24Hour), color = t.accent,
+                    fontSize = 23.sp, fontWeight = FontWeight.Light, letterSpacing = 6.sp,
+                    fontFamily = PlexArabic, modifier = Modifier.padding(top = 2.dp))
+                Box(Modifier.padding(vertical = 18.dp).width(32.dp).height(1.dp).background(t.hair))
+                HeroCountdown(nextPrayer.second, prevAt, use24Hour)
+            } else {
+                Text("مواقيت الصلاة", color = t.text, fontFamily = Amiri, fontSize = 44.sp, lineHeight = 56.sp)
+                Text("حدد موقعك لحساب المواقيت بدقة", color = t.faint, fontSize = 10.sp,
+                    letterSpacing = 1.6.sp, fontFamily = PlexArabic, modifier = Modifier.padding(top = 10.dp))
+                GoldButton("تحديد الموقع", locate, Modifier.fillMaxWidth().padding(top = 24.dp), Icons.Outlined.MyLocation)
             }
         }
-        SectionTitle("اختصاراتك")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickTile("الأذكار", "وردك اليومي", Icons.Outlined.AutoStories, Modifier.weight(1f), openDhikr)
-            QuickTile("مواقيت الصلاة", "جدول الشهر", Icons.Outlined.CalendarMonth, Modifier.weight(1f), openPrayer)
+        if (prayers != null) {
+            TimeRail(prayerRows, nextPrayer?.first, use24Hour, now.toLocalTime())
         }
-        DailyMotivationCard()
-        Text("﴿ أَقِمِ الصَّلَاةَ لِذِكْرِي ﴾", color = MaterialTheme.colorScheme.primary,
-            fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), textAlign = TextAlign.Center)
     }
 }
 
+/** The day's prayers on one vertical rail: the next one lit, the passed ones dimmed. */
+@Composable private fun TimeRail(
+    prayerRows: List<Pair<String, java.time.LocalTime>>,
+    nextName: String?, use24Hour: Boolean, nowTime: java.time.LocalTime
+) {
+    val t = nur
+    val rowHeight = 50.dp
+    Box(Modifier.fillMaxWidth().padding(top = 30.dp).height(rowHeight * prayerRows.size)) {
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(end = 54.5.dp).width(1.dp).fillMaxHeight()
+                .background(Brush.verticalGradient(listOf(t.hair, t.hairSoft)))
+        )
+        Column(Modifier.fillMaxSize()) {
+            prayerRows.forEach { row ->
+                val name = row.first
+                val at = row.second
+                val isNext = name == nextName
+                val passed = !isNext && !at.isAfter(nowTime)
+                Row(
+                    Modifier.fillMaxWidth().height(rowHeight),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    if (isNext) {
+                        Box(
+                            Modifier.border(1.dp, t.accent.copy(alpha = 0.3f), RoundedCornerShape(2.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text("القادمة", color = t.accent, fontSize = 8.sp, letterSpacing = 2.4.sp, fontFamily = PlexArabic)
+                        }
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Text(
+                        name, color = if (isNext) t.accent else t.text, fontFamily = Amiri, fontSize = 18.5.sp,
+                        modifier = Modifier.graphicsLayer { alpha = if (passed) 0.36f else 1f }
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
+                        if (isNext) {
+                            Box(
+                                Modifier.size(15.dp).clip(CircleShape).background(t.accent.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) { Box(Modifier.size(9.dp).clip(CircleShape).background(t.accent)) }
+                        } else {
+                            Box(
+                                Modifier.size(5.dp).clip(CircleShape)
+                                    .border(1.dp, t.text.copy(alpha = if (passed) 0.18f else 0.3f), CircleShape)
+                            )
+                        }
+                    }
+                    Text(
+                        time(at, use24Hour), color = if (isNext) t.text else t.mute,
+                        fontSize = 12.sp, fontWeight = FontWeight.Light, letterSpacing = 0.6.sp,
+                        fontFamily = PlexArabic, textAlign = TextAlign.End,
+                        modifier = Modifier.width(46.dp).graphicsLayer { alpha = if (passed) 0.36f else 1f }
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable private fun PrayerPage(
     prayers: PrayerCalculation?, locate: () -> Unit, use24Hour: Boolean, showSunrise: Boolean,
@@ -622,42 +603,65 @@ private fun prayerIcon(name: String) = when (name) {
         }
     }
     val todayDate = LocalDate.now()
+    val t = nur
     Page {
-        Header("مواقيت الصلاة", "جدول الشهر الهجري كاملًا")
-        Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Header("مواقيت الشهر", "جدول الشهر الهجري كاملًا")
+        Row(
+            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
             GlassIconButton(Icons.Outlined.ChevronLeft, "الشهر السابق",
                 { monthStart = monthStart.minus(1, ChronoUnit.MONTHS).with(ChronoField.DAY_OF_MONTH, 1) }, size = 40.dp)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(monthStart.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale("ar"))), fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = MaterialTheme.colorScheme.primary)
-                Text("الشهر الهجري", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    monthStart.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale("ar"))),
+                    fontFamily = Amiri, fontSize = 22.sp, color = t.text
+                )
+                Text("الشهر الهجري", color = t.faint, fontSize = 8.sp, letterSpacing = 2.2.sp, fontFamily = PlexArabic)
             }
             GlassIconButton(Icons.Outlined.ChevronRight, "الشهر التالي",
                 { monthStart = monthStart.plus(1, ChronoUnit.MONTHS).with(ChronoField.DAY_OF_MONTH, 1) }, size = 40.dp)
         }
-        if (latitude == null || longitude == null) GlassCard(Modifier.fillMaxWidth()) {
-            Text("نحتاج إلى موقعك لحساب مواقيت الشهر بالكامل.", color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End)
+        if (latitude == null || longitude == null) {
+            Text("نحتاج إلى موقعك لحساب مواقيت الشهر بالكامل.", color = t.mute, textAlign = TextAlign.End)
             GoldButton("تحديد الموقع", locate, Modifier.fillMaxWidth(), Icons.Outlined.MyLocation)
         } else {
-            monthDays.forEach { (hijri, gregorian, times) ->
+            monthDays.forEach { day ->
+                val hijri = day.first
+                val gregorian = day.second
+                val times = day.third
                 val isToday = gregorian == todayDate
-                Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), isToday).padding(13.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(gregorian.format(DateTimeFormatter.ofPattern("EEE d/M", Locale("ar"))), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    Modifier.fillMaxWidth().nurHairlineBottom(t.hair).padding(vertical = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            gregorian.format(DateTimeFormatter.ofPattern("EEE d/M", Locale("ar"))),
+                            fontSize = 10.sp, color = t.faint, letterSpacing = 1.2.sp, fontFamily = PlexArabic
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (isToday) Text("اليوم", color = Lux.OnGold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).background(Lux.goldBrush).padding(horizontal = 9.dp, vertical = 3.dp))
-                            Text(hijri.format(DateTimeFormatter.ofPattern("d MMMM", Locale("ar"))), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                            if (isToday) Text("اليوم", color = t.accent, fontSize = 8.sp, letterSpacing = 2.sp, fontFamily = PlexArabic)
+                            Text(
+                                hijri.format(DateTimeFormatter.ofPattern("d MMMM", Locale("ar"))),
+                                fontSize = 17.sp, fontFamily = Amiri,
+                                color = if (isToday) t.accent else t.text
+                            )
                         }
                     }
                     if (times != null) {
                         val visibleRows = rows(times).filter { showSunrise || it.first != "الشروق" }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            visibleRows.forEach { (name, timeValue) ->
+                            visibleRows.forEach { row ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(name, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(time(timeValue, use24Hour), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(row.first, fontSize = 8.sp, color = t.faint, letterSpacing = 1.sp, fontFamily = PlexArabic)
+                                    Text(
+                                        time(row.second, use24Hour), fontSize = 11.sp, fontFamily = PlexArabic,
+                                        fontWeight = FontWeight.Light, color = if (isToday) t.accent else t.dim
+                                    )
                                 }
                             }
                         }
@@ -665,88 +669,122 @@ private fun prayerIcon(name: String) = when (name) {
                 }
             }
         }
-        Text("المواقيت محسوبة حسب موقعك وطريقة الحساب المحددة في الإعدادات.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, textAlign = TextAlign.End)
+        Text(
+            "المواقيت محسوبة حسب موقعك وطريقة الحساب المحددة في الإعدادات.",
+            color = t.faint, fontSize = 9.sp, textAlign = TextAlign.End, letterSpacing = 0.8.sp,
+            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
+        )
     }
 }
 
 @Composable private fun StatTile(value: String, label: String, modifier: Modifier = Modifier, accent: Boolean = false) {
-    Column(modifier.glass(RoundedCornerShape(22.dp), accent).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, textAlign = TextAlign.Center)
+    val t = nur
+    Column(modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            value, color = if (accent) t.accent else t.text,
+            fontFamily = PlexArabic, fontWeight = FontWeight.Light, fontSize = 22.sp, letterSpacing = 1.5.sp
+        )
+        Text(label, color = t.faint, fontSize = 8.sp, letterSpacing = 1.4.sp, fontFamily = PlexArabic,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
 @Composable private fun ColumnScope.QiblaBody(relativeQibla: Float, correctedAzimuth: Float, bearing: Float?, azimuth: Float) {
+    val t = nur
     val aligned = !relativeQibla.isNaN() && kotlin.math.abs(relativeQibla) < 4f
-    GlassCard(Modifier.fillMaxWidth(), emphasis = aligned) {
-        Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.size(288.dp).graphicsLayer { rotationZ = if (correctedAzimuth.isNaN()) 0f else -correctedAzimuth },
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxWidth().padding(top = 18.dp).height(322.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(300.dp).graphicsLayer { rotationZ = if (correctedAzimuth.isNaN()) 0f else -correctedAzimuth },
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val r = size.minDimension / 2f
+                drawCircle(t.hair, radius = r - 0.5.dp.toPx(), center = Offset(cx, cy), style = Stroke(1.dp.toPx()))
+                drawCircle(t.hairSoft, radius = r * 0.60f, center = Offset(cx, cy), style = Stroke(1.dp.toPx()))
+                val outer = r - 7.dp.toPx()
+                for (tick in 0 until 72) {
+                    val angle = Math.toRadians(tick * 5.0)
+                    val major = tick % 6 == 0
+                    val inner = outer - if (major) 13.dp.toPx() else 6.dp.toPx()
+                    drawLine(
+                        color = if (major) t.accent.copy(alpha = 0.5f) else t.text.copy(alpha = 0.2f),
+                        start = Offset(cx + kotlin.math.sin(angle).toFloat() * inner, cy - kotlin.math.cos(angle).toFloat() * inner),
+                        end = Offset(cx + kotlin.math.sin(angle).toFloat() * outer, cy - kotlin.math.cos(angle).toFloat() * outer),
+                        strokeWidth = if (major) 1.2.dp.toPx() else 0.8.dp.toPx()
+                    )
+                }
+            }
+            Text("شمال", color = t.text, fontFamily = Amiri, fontSize = 15.sp,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp))
+            Text("جنوب", color = t.mute, fontFamily = Amiri, fontSize = 15.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
+            Text("شرق", color = t.mute, fontFamily = Amiri, fontSize = 15.sp,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
+            Text("غرب", color = t.mute, fontFamily = Amiri, fontSize = 15.sp,
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
+            if (bearing != null) {
+                Canvas(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        rotationZ = if (relativeQibla.isNaN()) bearing else correctedAzimuth + relativeQibla
+                    }
+                ) {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val r = size.minDimension / 2f
-                    drawCircle(
-                        brush = Brush.radialGradient(listOf(Color(0x3312A36B), Color(0x0A12A36B)), center = Offset(cx, cy), radius = r),
-                        radius = r, center = Offset(cx, cy)
+                    val len = size.minDimension / 2f * 0.60f
+                    drawLine(
+                        color = t.accent, start = Offset(cx, cy), end = Offset(cx, cy - len),
+                        strokeWidth = 1.6.dp.toPx()
                     )
-                    drawCircle(color = Lux.Gold.copy(alpha = 0.6f), radius = r - 2.dp.toPx(), center = Offset(cx, cy), style = Stroke(2.dp.toPx()))
-                    drawCircle(color = Color.White.copy(alpha = 0.12f), radius = r * 0.60f, center = Offset(cx, cy), style = Stroke(1.dp.toPx()))
-                    val outer = r - 8.dp.toPx()
-                    for (tick in 0 until 72) {
-                        val angle = Math.toRadians(tick * 5.0)
-                        val major = tick % 6 == 0
-                        val inner = outer - if (major) 15.dp.toPx() else 7.dp.toPx()
-                        drawLine(
-                            color = if (major) Lux.Gold else Color.White.copy(alpha = 0.32f),
-                            start = Offset(cx + kotlin.math.sin(angle).toFloat() * inner, cy - kotlin.math.cos(angle).toFloat() * inner),
-                            end = Offset(cx + kotlin.math.sin(angle).toFloat() * outer, cy - kotlin.math.cos(angle).toFloat() * outer),
-                            strokeWidth = if (major) 2.dp.toPx() else 1.dp.toPx()
-                        )
+                    val head = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(cx, cy - len - 13.dp.toPx())
+                        lineTo(cx - 6.dp.toPx(), cy - len + 3.dp.toPx())
+                        lineTo(cx + 6.dp.toPx(), cy - len + 3.dp.toPx())
+                        close()
                     }
+                    drawPath(head, t.accent)
                 }
-                Text("شمال", color = Lux.Gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 30.dp))
-                Text("جنوب", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp))
-                Text("شرق", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 30.dp))
-                Text("غرب", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 30.dp))
             }
-            Icon(
-                Icons.Outlined.Navigation, "اتجاه القبلة",
-                tint = if (aligned) Lux.Emerald else Lux.Gold,
-                modifier = Modifier.size(112.dp).graphicsLayer { rotationZ = if (relativeQibla.isNaN()) 0f else relativeQibla }
-            )
-            Box(Modifier.size(20.dp).clip(CircleShape).background(Lux.goldBrush))
+            Box(
+                Modifier.size(34.dp).border(1.dp, t.accent.copy(alpha = 0.5f), RoundedCornerShape(2.dp)),
+                contentAlignment = Alignment.Center
+            ) { Box(Modifier.size(13.dp).border(1.4.dp, t.accent, RoundedCornerShape(1.dp))) }
         }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            if (bearing == null) "حدد موقعك لحساب اتجاه القبلة"
-            else if (azimuth.isNaN()) "فعّل مستشعر البوصلة أو تحقق من الهاتف"
-            else if (aligned) "أنت الآن في اتجاه القبلة ✓"
-            else "حرّك الهاتف حتى يتجه المؤشر نحو القبلة",
-            color = if (aligned) Lux.OnGold else MaterialTheme.colorScheme.onSurface,
-            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(50))
-                .then(if (aligned) Modifier.background(Lux.goldBrush) else Modifier.glass(RoundedCornerShape(50)))
-                .padding(horizontal = 16.dp, vertical = 9.dp)
+            if (bearing == null) "--" else arabicDigits(bearing.roundToInt().toString()) + "°",
+            color = t.accent, fontFamily = Amiri, fontSize = 44.sp
+        )
+        Text("من الشمال الحقيقي", color = t.faint, fontSize = 9.sp, letterSpacing = 2.4.sp,
+            fontFamily = PlexArabic, modifier = Modifier.padding(top = 8.dp))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 22.dp).nurHairlineTop(t.hair)) {
+        StatTile(
+            if (correctedAzimuth.isNaN()) "--°" else arabicDigits(correctedAzimuth.roundToInt().toString()) + "°",
+            "اتجاه الهاتف", Modifier.weight(1f)
+        )
+        StatTile(
+            if (azimuth.isNaN()) "--°" else arabicDigits(azimuth.roundToInt().toString()) + "°",
+            "دقة الحساس", Modifier.weight(1f), accent = aligned
         )
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatTile(if (bearing == null) "--°" else "${bearing.roundToInt()}°", "زاوية القبلة من الشمال", Modifier.weight(1f), true)
-        StatTile(if (correctedAzimuth.isNaN()) "--°" else "${correctedAzimuth.roundToInt()}°", "اتجاه الهاتف", Modifier.weight(1f))
-    }
-    GlassCard(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Outlined.Info, size = 40.dp)
-            Text("لأفضل دقة: أبعد الهاتف عن المعادن والمغناطيس، وعاير البوصلة بتحريك الهاتف على شكل رقم 8.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-        }
-    }
+    Text(
+        if (bearing == null) "حدد موقعك لحساب اتجاه القبلة"
+        else if (azimuth.isNaN()) "فعّل مستشعر البوصلة أو تحقق من الهاتف"
+        else if (aligned) "أنت الآن في اتجاه القبلة ✓"
+        else "حرّك الهاتف حتى يتجه المؤشر نحو القبلة، وأبعِده عن المعادن",
+        color = if (aligned) t.accent else t.faint,
+        fontSize = 10.sp, lineHeight = 19.sp, letterSpacing = 1.sp, fontFamily = PlexArabic,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)
+    )
+}
+
+private fun arabicDigits(value: String): String {
+    val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+    return value.map { ch -> if (ch in '0'..'9') digits[ch - '0'] else ch }.joinToString("")
 }
 
 @Composable private fun AdhkarPage(savedCategory: String, savedIndex: Int, savedCount: Int, save: (String, Int, Int) -> Unit) {
@@ -764,6 +802,7 @@ private fun prayerIcon(name: String) = when (name) {
     val safeIndex = index.coerceIn(activeList.indices)
     val item = activeList[safeIndex]
     val text = if (category == "المساء") item.eveningText ?: item.text else item.text
+    val t = nur
     val tap: () -> Unit = {
         if (count + 1 >= item.repetitions) {
             count = 0
@@ -771,50 +810,106 @@ private fun prayerIcon(name: String) = when (name) {
         } else count++
         save(category, index, count)
     }
-    Page {
-        Header("الأذكار", "ألا بذكر الله تطمئن القلوب")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("بعد الصلاة", "المساء", "الصباح").forEach { name ->
-                PillTab(name, category == name, {
-                    category = name; index = 0; count = 0; save(name, 0, 0)
-                }, Modifier.weight(1f))
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 26.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    arabicDigits("${safeIndex + 1}") + " / " + arabicDigits("${activeList.size}"),
+                    color = t.faint, fontSize = 9.sp, letterSpacing = 2.sp, fontFamily = PlexArabic
+                )
+                Text("الأذكار", color = t.text, fontFamily = Amiri, fontSize = 22.sp)
+            }
+            Text(
+                when (category) {
+                    "المساء" -> "تُقال مَرَّةً واحدة بعد المغرب"
+                    "الصباح" -> "تُقال مَرَّةً واحدة بعد الفجر"
+                    "بعد الصلاة" -> "أذكار تُقال بعد كل صلاة"
+                    else -> "ألا بذكر الله تطمئن القلوب"
+                },
+                color = t.faint, fontSize = 8.5.sp, letterSpacing = 2.2.sp, fontFamily = PlexArabic,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.End
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                listOf("بعد الصلاة", "المساء", "الصباح").reversed().forEach { name ->
+                    Box(Modifier.weight(1f)) {
+                        PillTab(name, category == name, {
+                            category = name; index = 0; count = 0; save(name, 0, 0)
+                        }, Modifier.fillMaxWidth())
+                    }
+                }
             }
         }
-        GlassCard(Modifier.fillMaxWidth(), emphasis = true) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("التكرار ${item.repetitions}", color = Lux.OnGold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Lux.goldBrush).padding(horizontal = 11.dp, vertical = 4.dp))
-                Text("الذكر " + (safeIndex + 1) + " من " + activeList.size, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            }
-            Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, lineHeight = 40.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp))
-            if (item.source.isNotBlank()) Text("المصدر: " + item.source, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally))
-        }
-        Box(Modifier.align(Alignment.CenterHorizontally).size(190.dp).clip(CircleShape).clickable(onClick = tap), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxSize().glass(CircleShape))
-            ProgressRing((count.toFloat() / item.repetitions.coerceAtLeast(1)).coerceIn(0f, 1f), Modifier.fillMaxSize(), stroke = 9.dp)
+        Box(
+            Modifier.fillMaxWidth().weight(1f).clickable(onClick = tap).padding(horizontal = 28.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$count", color = MaterialTheme.colorScheme.onSurface, fontSize = 50.sp, fontWeight = FontWeight.ExtraBold)
-                Text("اضغط للتسبيح", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text(
+                    text, color = t.text, fontFamily = Amiri, fontSize = 22.sp, lineHeight = 45.sp,
+                    textAlign = TextAlign.Center
+                )
+                Row(
+                    Modifier.padding(top = 26.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(Modifier.width(54.dp).height(1.dp).background(Brush.horizontalGradient(listOf(t.accent.copy(alpha = 0.35f), Color.Transparent))))
+                    NurStar(diameter = 13.dp, color = t.accent.copy(alpha = 0.45f))
+                    Box(Modifier.width(54.dp).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, t.accent.copy(alpha = 0.35f)))))
+                }
+                Text(
+                    if (item.source.isNotBlank()) item.source + " · التكرار " + arabicDigits("${item.repetitions}")
+                    else "التكرار " + arabicDigits("${item.repetitions}"),
+                    color = t.faint, fontSize = 9.sp, letterSpacing = 1.6.sp, fontFamily = PlexArabic,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            GlassIconButton(Icons.Outlined.SkipNext, "تخطي الذكر", { index = (safeIndex + 1) % activeList.size; count = 0; save(category, index, 0) })
-            GlassIconButton(Icons.Outlined.Refresh, "تصفير العداد", { count = 0; save(category, index, 0) })
-            GlassIconButton(Icons.Outlined.Share, "مشاركة الذكر", { shareText(context, "الذكر", text) })
-            GlassIconButton(Icons.Outlined.ContentCopy, "نسخ الذكر", { copyToClipboard(context, "الذكر", text) })
-            GlassIconButton(if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder, "إضافة للمفضلة", {
-                val values = savedSet(context, favoritesKey)
-                if (favorite) values.remove(favoriteId) else values.add(favoriteId)
-                storeSavedSet(context, favoritesKey, values)
-                favorite = !favorite
-            }, tint = if (favorite) Lux.Gold else Color.Unspecified, active = favorite)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 26.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassIconButton(Icons.Outlined.SkipNext, "تخطي الذكر", { index = (safeIndex + 1) % activeList.size; count = 0; save(category, index, 0) }, size = 40.dp)
+            GlassIconButton(Icons.Outlined.Refresh, "تصفير العداد", { count = 0; save(category, index, 0) }, size = 40.dp)
+            GlassIconButton(Icons.Outlined.Share, "مشاركة الذكر", { shareText(context, "الذكر", text) }, size = 40.dp)
+            GlassIconButton(Icons.Outlined.ContentCopy, "نسخ الذكر", { copyToClipboard(context, "الذكر", text) }, size = 40.dp)
+            GlassIconButton(
+                if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                "إضافة للمفضلة",
+                {
+                    val values = savedSet(context, favoritesKey)
+                    if (favorite) values.remove(favoriteId) else values.add(favoriteId)
+                    storeSavedSet(context, favoritesKey, values)
+                    favorite = !favorite
+                },
+                size = 40.dp, tint = if (favorite) t.accent else Color.Unspecified, active = favorite
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 12.dp)
+                .border(1.dp, t.hair, RoundedCornerShape(2.dp)).clickable(onClick = tap)
+                .padding(horizontal = 18.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("اضغط للتسبيح", color = t.faint, fontSize = 9.sp, letterSpacing = 2.4.sp, fontFamily = PlexArabic)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    arabicDigits("$count"), color = t.accent, fontFamily = PlexArabic,
+                    fontWeight = FontWeight.Light, fontSize = 20.sp
+                )
+                Text(
+                    "من " + arabicDigits("${item.repetitions}"), color = t.faint,
+                    fontSize = 9.sp, letterSpacing = 1.4.sp, fontFamily = PlexArabic
+                )
+            }
         }
     }
 }
 
 @Composable private fun MorePage(open: (String) -> Unit) {
+    val t = nur
     val entries = listOf(
         Triple("القرآن الكريم", "المصحف الشريف بدون إنترنت", Icons.Outlined.MenuBook) to "quran",
         Triple("التقويم الهجري", "التاريخ والمناسبات", Icons.Outlined.CalendarMonth) to "calendar",
@@ -827,12 +922,21 @@ private fun prayerIcon(name: String) = when (name) {
     )
     Page {
         Header("اكتشف المزيد", "أدواتك اليومية في مكان واحد")
-        entries.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { (entry, key) ->
-                    FeatureTile(entry.first, entry.second, entry.third, Modifier.weight(1f)) { open(key) }
+        entries.forEach { pair ->
+            val entry = pair.first
+            val key = pair.second
+            Row(
+                Modifier.fillMaxWidth().clickable { open(key) }.nurHairlineBottom(t.hair).padding(vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(entry.third, null, tint = t.accent.copy(alpha = 0.85f), modifier = Modifier.size(17.dp))
+                Spacer(Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(entry.first, color = t.text, fontFamily = Amiri, fontSize = 18.sp)
+                    Text(entry.second, color = t.faint, fontSize = 8.5.sp, letterSpacing = 1.4.sp, fontFamily = PlexArabic)
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                Text("‹", color = t.faint, fontSize = 13.sp)
             }
         }
     }
@@ -1351,31 +1455,31 @@ private fun QuickTile(
 
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    val dark = isDarkTheme()
-    val shape = RoundedCornerShape(30.dp)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
-            .clip(shape)
-            .background(if (dark) Color(0xEE07190F) else Color(0xF2FFFFFF))
-            .border(1.dp, Brush.linearGradient(listOf(Lux.Gold.copy(alpha = if (dark) 0.5f else 0.7f), Color.White.copy(alpha = 0.06f), Lux.Gold.copy(alpha = 0.3f))), shape)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val t = nur
+    Column(
+        Modifier.fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(t.canvas.copy(alpha = 0f), t.canvas.copy(alpha = 0.96f))))
     ) {
-        Tab.values().reversed().forEach { item ->
-            val active = item == selected
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
-                    .then(if (active) Modifier.background(Lux.goldBrush) else Modifier)
-                    .clickable { onSelect(item) }.padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(item.icon, contentDescription = item.label,
-                    tint = if (active) Lux.OnGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp))
-                Text(item.label, fontSize = 10.sp, maxLines = 1,
-                    color = if (active) Lux.OnGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium)
+        Row(
+            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Tab.values().reversed().forEach { item ->
+                val active = item == selected
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(2.dp)).clickable { onSelect(item) }.padding(vertical = 3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        item.icon, contentDescription = item.label,
+                        tint = if (active) t.accent else t.faint, modifier = Modifier.size(19.dp)
+                    )
+                    Text(
+                        item.label, fontSize = 8.sp, letterSpacing = 0.8.sp, fontFamily = PlexArabic, maxLines = 1,
+                        color = if (active) t.accent else t.faint
+                    )
+                }
             }
         }
     }
@@ -1396,6 +1500,7 @@ private fun TasbeehPage(initialCount: Int, target: Int, save: (Int, Int) -> Unit
     var completedRounds by remember { mutableIntStateOf(0) }
     val current = adhkar[index]
     val context = LocalContext.current
+    val t = nur
     val tap: () -> Unit = {
         if (count + 1 >= goal) {
             count = 0
@@ -1409,70 +1514,96 @@ private fun TasbeehPage(initialCount: Int, target: Int, save: (Int, Int) -> Unit
         }
     }
     Page {
-        Header("السبحة الإلكترونية", "ورد متنوع وعدّاد يحفظ تقدمك", back)
-        GlassCard(Modifier.fillMaxWidth(), emphasis = true) {
-            Text("الذكر الحالي", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
-                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Text(current.first, color = MaterialTheme.colorScheme.primary, fontSize = 25.sp,
-                lineHeight = 42.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        Header("السبحة", "ورد متنوع وعدّاد يحفظ تقدمك", back)
+        Column(
+            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("الذِكر الحالي", color = t.faint, fontSize = 8.5.sp, letterSpacing = 2.2.sp, fontFamily = PlexArabic)
+            Text(
+                current.first, color = t.text, fontFamily = Amiri, fontSize = 21.sp,
+                lineHeight = 36.sp, textAlign = TextAlign.Center
+            )
         }
-        Box(Modifier.align(Alignment.CenterHorizontally).size(240.dp).clip(CircleShape).clickable(onClick = tap), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxSize().glass(CircleShape, true))
-            ProgressRing((count.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f), Modifier.fillMaxSize(), stroke = 11.dp)
+        Box(
+            Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(238.dp).clip(CircleShape).clickable(onClick = tap),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.fillMaxSize().border(1.dp, t.hair, CircleShape))
+            ProgressRing(
+                (count.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f),
+                Modifier.fillMaxSize().padding(8.dp), stroke = 1.5.dp, color = t.accent, track = t.hair
+            )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$count", color = MaterialTheme.colorScheme.onSurface, fontSize = 68.sp, fontWeight = FontWeight.ExtraBold)
-                Text("من $goal", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                Icon(Icons.Outlined.Fingerprint, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp).size(26.dp))
+                Text(
+                    arabicDigits("$count"), color = t.accent, fontFamily = PlexArabic,
+                    fontWeight = FontWeight.Light, fontSize = 68.sp, lineHeight = 74.sp
+                )
+                Text("من " + arabicDigits("$goal"), color = t.faint, fontSize = 11.sp, letterSpacing = 1.6.sp, fontFamily = PlexArabic)
             }
         }
-        Text("اختر العدد المستهدف", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
-            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "اختر العدد المستهدف", color = t.faint, fontSize = 8.5.sp, letterSpacing = 2.2.sp, fontFamily = PlexArabic,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = TextAlign.Center
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1000, 100, 99, 34, 33).forEach { amount ->
-                PillTab(amount.toString(), goal == amount, { goal = amount; count = 0; save(0, amount) }, Modifier.weight(1f))
+                Box(Modifier.weight(1f)) {
+                    PillTab(arabicDigits("$amount"), goal == amount, { goal = amount; count = 0; save(0, amount) }, Modifier.fillMaxWidth())
+                }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassButton("تخطي", { index = (index + 1) % adhkar.size; count = 0; save(0, goal) }, Modifier.weight(1f), Icons.Outlined.SkipNext)
             GlassButton("تصفير", { count = 0; save(0, goal) }, Modifier.weight(1f), Icons.Outlined.Refresh)
             GlassButton("تراجع", { if (count > 0) { count--; save(count, goal) } }, Modifier.weight(1f), Icons.Outlined.Undo)
         }
-        Text("الذكر ${index + 1} من ${adhkar.size} • مرات إتمام الورد: $completedRounds",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
-            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text(
+            "الذكر " + arabicDigits("${index + 1}") + " من " + arabicDigits("${adhkar.size}") +
+                " · مرات إتمام الورد " + arabicDigits("$completedRounds"),
+            color = t.faint, fontSize = 9.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic,
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
 private fun FavoritesPage(back: () -> Unit) {
+    val t = nur
     Page {
         Header("المفضلة", "العناصر التي تحفظها للرجوع إليها", back)
-        GlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(Icons.Outlined.FavoriteBorder, size = 62.dp)
-                Text("لا توجد عناصر محفوظة حتى الآن", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        Column(
+            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(vertical = 46.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(Icons.Outlined.FavoriteBorder, null, tint = t.accent.copy(alpha = 0.6f), modifier = Modifier.size(26.dp))
+            Text("لا توجد عناصر محفوظة حتى الآن", color = t.faint, fontSize = 11.sp, fontFamily = PlexArabic)
         }
     }
 }
 
 @Composable
 private fun AboutPage(back: () -> Unit) {
+    val t = nur
     Page {
-        Header("عن التطبيق", "AL-SALAH", back)
-        GlassCard(Modifier.fillMaxWidth(), emphasis = true) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Image(painterResource(R.drawable.logo_full), contentDescription = "شعار الصلاة",
-                    modifier = Modifier.size(132.dp).clip(RoundedCornerShape(34.dp)), contentScale = ContentScale.Fit)
-                Text("تطبيق الصلاة من MAS", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary)
-                Text("مواقيت الصلاة، اتجاه القبلة، الأذكار والتنبيهات في مكان واحد.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                Text("الإصدار 3.0.0", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            }
+        Header("عن التطبيق", "AL-SALAH BY MAS", back)
+        Column(
+            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(vertical = 34.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Image(
+                painterResource(R.drawable.logo_full), contentDescription = "شعار الصلاة",
+                modifier = Modifier.size(96.dp).clip(CircleShape), contentScale = ContentScale.Fit
+            )
+            Text("المؤذن", color = t.text, fontFamily = Amiri, fontSize = 26.sp)
+            Text(
+                "مواقيت الصلاة، اتجاه القبلة، الأذكار والتنبيهات في مكان واحد.",
+                color = t.mute, fontSize = 11.sp, lineHeight = 20.sp, fontFamily = PlexArabic,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp)
+            )
+            Text(
+                "الإصدار 3.1.0", color = t.faint, fontSize = 9.sp, letterSpacing = 2.sp, fontFamily = PlexArabic
+            )
         }
     }
 }
@@ -1487,45 +1618,75 @@ private fun CalendarPage(back: () -> Unit, hijriOffset: Int) {
         if (day in 1..displayedMonth.lengthOfMonth()) displayedMonth.atDay(day) else null
     }
     val today = LocalDate.now()
+    val t = nur
     Page {
-        Header("التقويم الهجري والميلادي", "الشهر كاملًا بالتاريخين معًا", back)
-        Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Header("التقويم الهجري", "الشهر كاملًا بالتاريخين معًا", back)
+        Row(
+            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
             GlassIconButton(Icons.Outlined.ChevronLeft, "الشهر السابق", { displayedMonth = displayedMonth.minusMonths(1) }, size = 40.dp)
-            Text(displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale("ar"))), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                displayedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale("ar"))),
+                fontFamily = Amiri, fontSize = 20.sp, color = t.text
+            )
             GlassIconButton(Icons.Outlined.ChevronRight, "الشهر التالي", { displayedMonth = displayedMonth.plusMonths(1) }, size = 40.dp)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("ح", "ن", "ث", "ر", "خ", "ج", "س").forEach { Text(it, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            listOf("ح", "ن", "ث", "ر", "خ", "ج", "س").forEach {
+                Text(
+                    it, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 9.sp,
+                    letterSpacing = 1.2.sp, color = t.accent.copy(alpha = 0.7f), fontFamily = PlexArabic
+                )
+            }
         }
         cells.chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 week.forEach { date ->
-                    Box(Modifier.weight(1f).height(60.dp)
-                        .then(if (date == null) Modifier else Modifier.glass(RoundedCornerShape(14.dp), date == today))
-                        .padding(3.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.weight(1f).height(56.dp)
+                            .then(if (date == today) Modifier.border(1.dp, t.accent.copy(alpha = 0.5f), RoundedCornerShape(2.dp)) else Modifier)
+                            .padding(3.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         if (date != null) {
                             val hijri = HijrahDate.from(date).plus(hijriOffset.toLong(), ChronoUnit.DAYS)
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(date.dayOfMonth.toString(), fontSize = 15.sp, fontWeight = if (date == today) FontWeight.ExtraBold else FontWeight.Medium,
-                                    color = if (date == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                Text(hijri.get(ChronoField.DAY_OF_MONTH).toString(), fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    date.dayOfMonth.toString(), fontSize = 14.sp, fontFamily = PlexArabic,
+                                    fontWeight = if (date == today) FontWeight.Medium else FontWeight.Light,
+                                    color = if (date == today) t.accent else t.text
+                                )
+                                Text(
+                                    hijri.get(ChronoField.DAY_OF_MONTH).toString(), fontSize = 10.sp,
+                                    fontFamily = PlexArabic, color = t.faint
+                                )
                             }
                         }
                     }
                 }
             }
         }
-        GlassCard(Modifier.fillMaxWidth()) {
-            Text("الميلادي بالأعلى والهجري بالأسفل داخل كل يوم.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.End)
-            Text("اليوم: " + HijrahDate.now().plus(hijriOffset.toLong(), ChronoUnit.DAYS).format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale("ar"))) + " هـ",
-                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale("ar"))) + " م",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+        Column(
+            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(top = 14.dp, bottom = 10.dp),
+            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                "اليوم: " + HijrahDate.now().plus(hijriOffset.toLong(), ChronoUnit.DAYS)
+                    .format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale("ar"))) + " هـ",
+                color = t.accent, fontFamily = Amiri, fontSize = 17.sp, textAlign = TextAlign.End
+            )
+            Text(
+                LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale("ar"))) + " م",
+                color = t.faint, fontSize = 10.sp, letterSpacing = 1.2.sp, fontFamily = PlexArabic, textAlign = TextAlign.End
+            )
+            Text(
+                "الميلادي بالأعلى والهجري بالأسفل داخل كل يوم.",
+                color = t.faint, fontSize = 9.sp, letterSpacing = 1.sp, fontFamily = PlexArabic, textAlign = TextAlign.End
+            )
         }
     }
 }
-
 
 @Composable
 private fun DuasPage(back: () -> Unit) {
@@ -1550,29 +1711,48 @@ private fun DuasPage(back: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val context = LocalContext.current
     val filtered = entries.filter { it.first.contains(query.trim()) || it.second.contains(query.trim()) }
+    val t = nur
     Page {
         Header("الأدعية", "مختارات من القرآن الكريم والسنة النبوية", back)
-        OutlinedTextField(value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-            shape = RoundedCornerShape(20.dp),
+        OutlinedTextField(
+            value = query, onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true,
+            shape = RoundedCornerShape(2.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = Color.White.copy(alpha = 0.22f),
-                focusedContainerColor = Color.White.copy(alpha = 0.07f), unfocusedContainerColor = Color.White.copy(alpha = 0.05f)),
-            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.primary) }, placeholder = { Text("ابحث في الأدعية") })
-        Text("${filtered.size} دعاء", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                focusedBorderColor = t.accent.copy(alpha = 0.6f), unfocusedBorderColor = t.hair,
+                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                cursorColor = t.accent
+            ),
+            textStyle = androidx.compose.ui.text.TextStyle(
+                fontFamily = PlexArabic, fontSize = 13.sp, color = t.text, textAlign = TextAlign.End
+            ),
+            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = t.faint, modifier = Modifier.size(16.dp)) },
+            placeholder = { Text("ابحث في الأدعية", color = t.faint, fontSize = 12.sp, fontFamily = PlexArabic) }
+        )
+        Text(
+            arabicDigits("${filtered.size}") + " دعاء", color = t.faint, fontSize = 8.5.sp,
+            letterSpacing = 2.sp, fontFamily = PlexArabic
+        )
         filtered.forEachIndexed { index, item ->
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text("دعاء ${index + 1}", color = Lux.OnGold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Lux.goldBrush).padding(horizontal = 11.dp, vertical = 3.dp))
-                Text(item.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp,
-                    lineHeight = 34.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    GlassIconButton(Icons.Outlined.Share, "مشاركة الدعاء", { shareText(context, "دعاء", item.first) }, size = 40.dp)
-                    Text(item.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    GlassIconButton(Icons.Outlined.ContentCopy, "نسخ الدعاء", { copyToClipboard(context, "دعاء", item.first) }, size = 40.dp)
+            Column(
+                Modifier.fillMaxWidth().nurHairlineBottom(t.hair).padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    item.first, color = t.text, fontFamily = Amiri, fontSize = 20.sp, lineHeight = 38.sp,
+                    textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        GlassIconButton(Icons.Outlined.ContentCopy, "نسخ الدعاء", { copyToClipboard(context, "دعاء", item.first) }, size = 34.dp)
+                        GlassIconButton(Icons.Outlined.Share, "مشاركة الدعاء", { shareText(context, "دعاء", item.first) }, size = 34.dp)
+                    }
+                    Text(
+                        item.second, color = t.faint, fontSize = 9.sp, letterSpacing = 1.4.sp, fontFamily = PlexArabic
+                    )
                 }
             }
         }
     }
 }
+
