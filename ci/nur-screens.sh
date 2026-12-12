@@ -151,6 +151,7 @@ done
 shot 21-mushaf-fatiha
 adb shell am start -S -n $PKG/.MainActivity --es open mushaf:2; sleep 7; shot 17-mushaf-baqarah
 adb shell am start -S -n $PKG/.MainActivity --es open mushaf:293; sleep 7; shot 22-mushaf-kahf
+bash ci/final-checks.sh || true
 adb shell cmd uimode night no || true
 sleep 3
 ensure_home
