@@ -502,6 +502,8 @@ class BootReceiver : BroadcastReceiver() {
             )
         ) {
             PrayerNotificationScheduler.scheduleNext(context)
+            val plan = com.mas.alsalah.KhatmaStore.load(context)
+            if (plan.active) com.mas.alsalah.KhatmaReminder.schedule(context, plan)
         }
     }
 }

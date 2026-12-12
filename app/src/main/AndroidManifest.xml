@@ -24,6 +24,7 @@
         <service android:name=".notifications.AdhanPlaybackService" android:enabled="true" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".notifications.PrayerSpeechService" android:enabled="true" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".notifications.PrayerAlarmReceiver" android:exported="false" />
+        <receiver android:name=".KhatmaAlarmReceiver" android:exported="false" />
         <receiver android:name=".notifications.BootReceiver" android:enabled="true" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIME_SET" />

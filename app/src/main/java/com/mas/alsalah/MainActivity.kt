@@ -346,11 +346,31 @@ private val duas = listOf(
                                     viewModel::saveClockFormat, viewModel::saveHijriDayOffset, viewModel::saveShowSunrise,
                                     viewModel::saveThemeMode, goBack
                                 )
-                                else -> if (dest.startsWith("mushaf:"))
+                                "khatma" -> KhatmaScreen(
+                                    back = goBack,
+                                    onOpenPage = { openPage("mushaf:$it") },
+                                    prayers = listOfNotNull(
+                                        prayerTimes?.let { "الفجر" to it.fajr },
+                                        prayerTimes?.let { "الظهر" to it.dhuhr },
+                                        prayerTimes?.let { "العصر" to it.asr },
+                                        prayerTimes?.let { "المغرب" to it.maghrib },
+                                        prayerTimes?.let { "العشاء" to it.isha }
+                                    ),
+                                    askNotifications = enableNotifications,
+                                    askExactAlarms = enableExactAlarms
+                                )
+                                else -> if (dest.startsWith("mushaf-image:"))
                                     MushafScreen(
-                                        startPage = dest.removePrefix("mushaf:").toIntOrNull() ?: 1,
+                                        startPage = dest.removePrefix("mushaf-image:").toIntOrNull() ?: 1,
                                         back = goBack,
                                         autodownload = (context as? android.app.Activity)?.intent?.getStringExtra("download") == "1"
+                                    )
+                                else if (dest.startsWith("mushaf:"))
+                                    MushafReader(
+                                        startPage = dest.removePrefix("mushaf:").toIntOrNull() ?: 1,
+                                        back = goBack,
+                                        onOpenKhatma = { openPage("khatma") },
+                                        onOpenImagePages = { openPage("mushaf-image:$it") }
                                     )
                                 else MorePage(openPage)
                             }
@@ -912,6 +932,7 @@ private fun arabicDigits(value: String): String {
     val t = nur
     val entries = listOf(
         Triple("القرآن الكريم", "المصحف الشريف بدون إنترنت", Icons.Outlined.MenuBook) to "quran",
+        Triple("خطة الختم", "ورد يومي وتذكير وتقدّم", Icons.Outlined.AutoStories) to "khatma",
         Triple("التقويم الهجري", "التاريخ والمناسبات", Icons.Outlined.CalendarMonth) to "calendar",
         Triple("مواقيت الصلاة", "جدول الشهر الهجري", Icons.Outlined.AccessTime) to "prayer",
         Triple("الأدعية", "من القرآن والسنة", Icons.Outlined.FavoriteBorder) to "duas",

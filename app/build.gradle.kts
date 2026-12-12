@@ -1,6 +1,7 @@
 import java.util.Base64
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.awt.AlphaComposite
 import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
@@ -92,14 +93,13 @@ dependencies {
 
 
 
-// Generate launcher resources from the chosen نور mark (dome and crescent).
-// The tile already carries its own ink field, so legacy icons render full bleed;
-// the adaptive foreground/background/monochrome layers are vector drawables.
+// The launcher icon is the artwork the owner chose: one image, kept whole.
+// Legacy icons use it full bleed; the adaptive icon puts the same image on the
+// background layer, so a launcher mask crops the frame and never the lettering.
 val generateAlSalahLauncherIcons by tasks.registering {
-    val tileAsset = layout.projectDirectory.file("src/main/icon/nur_icon_tile.png.b64")
-    val markAsset = layout.projectDirectory.file("src/main/icon/nur_mark.png.b64")
-    inputs.files(tileAsset, markAsset)
-    outputs.dir(layout.projectDirectory.dir("src/main/res/mipmap-mdpi"))
+    val artAsset = layout.projectDirectory.file("src/main/icon/app_icon.png.b64")
+    inputs.file(artAsset)
+    outputs.dir(layout.projectDirectory.dir("src/main/res/mipmap-xxxhdpi"))
     outputs.dir(layout.projectDirectory.dir("src/main/res/drawable-nodpi"))
     doLast {
         fun decode(file: File): BufferedImage {
@@ -109,27 +109,29 @@ val generateAlSalahLauncherIcons by tasks.registering {
                 ?: error("launcher artwork asset is not a valid image: " + file.name)
         }
 
-        fun renderContained(source: BufferedImage, canvasSize: Int, maxFraction: Double): BufferedImage {
-            val canvas = BufferedImage(canvasSize, canvasSize, BufferedImage.TYPE_INT_ARGB)
-            val graphics = canvas.createGraphics()
+        fun scaled(source: BufferedImage, size: Int): BufferedImage {
+            val out = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+            val graphics = out.createGraphics()
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            val scale = minOf(
-                canvasSize * maxFraction / source.width,
-                canvasSize * maxFraction / source.height
-            )
-            val width = (source.width * scale).toInt().coerceAtLeast(1)
-            val height = (source.height * scale).toInt().coerceAtLeast(1)
-            val left = (canvasSize - width) / 2
-            val top = (canvasSize - height) / 2
-            graphics.drawImage(source, left, top, width, height, null)
+            graphics.drawImage(source, 0, 0, size, size, null)
             graphics.dispose()
-            return canvas
+            return out
         }
 
-        val tile = decode(tileAsset.asFile)
-        val mark = decode(markAsset.asFile)
+        fun circular(source: BufferedImage): BufferedImage {
+            val size = source.width
+            val out = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+            val graphics = out.createGraphics()
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            graphics.drawImage(source, 0, 0, null)
+            graphics.composite = AlphaComposite.getInstance(AlphaComposite.DST_IN)
+            graphics.fillOval(0, 0, size, size)
+            graphics.dispose()
+            return out
+        }
 
+        val art = decode(artAsset.asFile)
         val densities = mapOf(
             "mipmap-mdpi" to 48,
             "mipmap-hdpi" to 72,
@@ -140,17 +142,21 @@ val generateAlSalahLauncherIcons by tasks.registering {
         densities.forEach { (folder, size) ->
             val dir = layout.projectDirectory.dir("src/main/res/$folder").asFile
             dir.mkdirs()
-            ImageIO.write(renderContained(tile, size, 1.0), "png", File(dir, "ic_launcher.png"))
-            ImageIO.write(renderContained(tile, size, 1.0), "png", File(dir, "ic_launcher_round.png"))
+            val square = scaled(art, size)
+            ImageIO.write(square, "png", File(dir, "ic_launcher.png"))
+            ImageIO.write(circular(square), "png", File(dir, "ic_launcher_round.png"))
         }
 
         val adaptiveDir = layout.projectDirectory.dir("src/main/res/drawable-nodpi").asFile
         adaptiveDir.mkdirs()
-        // Notification large icon and the in-app splash/about mark.
-        ImageIO.write(renderContained(mark, 432, 0.92), "png", File(adaptiveDir, "ic_launcher_art.png"))
-        ImageIO.write(renderContained(mark, 512, 1.0), "png", File(adaptiveDir, "logo_full.png"))
+        // Adaptive background is the full artwork at 108dp x 432px; the mask crops it.
+        ImageIO.write(scaled(art, 432), "png", File(adaptiveDir, "ic_launcher_background.png"))
+        // Notification large icon and the in-app splash mark.
+        ImageIO.write(scaled(art, 432), "png", File(adaptiveDir, "ic_launcher_art.png"))
+        ImageIO.write(scaled(art, 512), "png", File(adaptiveDir, "logo_full.png"))
     }
 }
+
 // Restore the verified bundled Adhan recording used by the prayer-time playback service.
 val downloadVerifiedAdhan by tasks.registering {
     val adhanFile = layout.projectDirectory.file("src/main/res/raw/beautiful_adhan.ogg").asFile
