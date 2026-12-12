@@ -67,6 +67,23 @@ internal data class KhatmaPlan(
     fun doneToday(today: LocalDate): Boolean = lastCompletedEpochDay == today.toEpochDay()
 
     fun endDate(): LocalDate = LocalDate.ofEpochDay(endEpochDay)
+
+    /** Marks today's portion read. Pure, so the rule is testable on its own. */
+    fun completed(today: LocalDate): KhatmaPlan {
+        if (!active || finished) return this
+        // A second tap on the same day must not skip pages or double the count.
+        if (lastCompletedEpochDay == today.toEpochDay()) return this
+        val portion = portion(today)
+        val yesterday = today.minusDays(1).toEpochDay()
+        val streak = if (lastCompletedEpochDay == yesterday) streak + 1 else 1
+        return copy(
+            currentPage = (currentPage + portion).coerceAtMost(KHATMA_TOTAL_PAGES + 1),
+            completedDays = completedDays + 1,
+            streak = streak,
+            bestStreak = max(bestStreak, streak),
+            lastCompletedEpochDay = today.toEpochDay()
+        )
+    }
 }
 
 internal object KhatmaStore {
@@ -80,7 +97,7 @@ internal object KhatmaStore {
             months = p.getInt("months", 3).coerceIn(1, 12),
             startEpochDay = p.getLong("start", 0L),
             endEpochDay = p.getLong("end", 0L),
-            currentPage = p.getInt("page", 1).coerceIn(1, KHATMA_TOTAL_PAGES),
+            currentPage = p.getInt("page", 1).coerceIn(1, KHATMA_TOTAL_PAGES + 1),
             reminderHour = p.getInt("hour", 7).coerceIn(0, 23),
             reminderMinute = p.getInt("minute", 0).coerceIn(0, 59),
             reminderEnabled = p.getBoolean("remind", true),
@@ -135,22 +152,7 @@ internal object KhatmaStore {
     /** Marks today's portion read, keeps the streak and opens any new badges. */
     fun completeToday(context: Context, plan: KhatmaPlan, today: LocalDate): KhatmaPlan {
         if (!plan.active || plan.finished) return plan
-        val portion = plan.portion(today)
-        val nextPage = (plan.currentPage + portion).coerceAtMost(KHATMA_TOTAL_PAGES)
-        val yesterday = today.minusDays(1).toEpochDay()
-        val streak = when {
-            plan.lastCompletedEpochDay == today.toEpochDay() -> plan.streak
-            plan.lastCompletedEpochDay == yesterday -> plan.streak + 1
-            else -> 1
-        }
-        val updated = plan.copy(
-            currentPage = nextPage,
-            completedDays = if (plan.lastCompletedEpochDay == today.toEpochDay()) plan.completedDays else plan.completedDays + 1,
-            streak = streak,
-            bestStreak = max(plan.bestStreak, streak),
-            lastCompletedEpochDay = today.toEpochDay()
-        )
-        return saveWithBadges(context, updated)
+        return saveWithBadges(context, plan.completed(today))
     }
 
     fun saveWithBadges(context: Context, plan: KhatmaPlan): KhatmaPlan {
@@ -294,28 +296,25 @@ class KhatmaAlarmReceiver : BroadcastReceiver() {
 }
 
 /**
- * The reminder must not land on top of a prayer alert. If the chosen time is
- * within a quarter of an hour of a prayer (or its ten-minute pre-alert), the
- * reminder moves to twenty minutes after that prayer and the screen says so.
+ * The reminder fires at the time the reader chose, always. The prayer times are
+ * only used to warn that a prayer alert will land close to it; the reader can
+ * keep the time or pick another one. Nothing is moved on their behalf.
  */
-internal data class ReminderSlot(val hour: Int, val minute: Int, val note: String?)
-
-internal fun resolveReminderSlot(
+internal fun reminderWarning(
     hour: Int,
     minute: Int,
     prayers: List<Pair<String, LocalTime>>
-): ReminderSlot {
+): String? {
     val chosen = hour * 60 + minute
     for ((name, time) in prayers) {
         val prayer = time.hour * 60 + time.minute
         val pre = prayer - 10
-        val clash = chosen in (pre - 5)..(prayer + 15)
-        if (clash) {
-            val moved = (prayer + 20) % (24 * 60)
-            return ReminderSlot(moved / 60, moved % 60, "بعّدنا التذكير عن أذان $name إلى " + clock(moved / 60, moved % 60))
+        if (chosen in (pre - 5)..(prayer + 15)) {
+            return "وقتك قريب من أذان $name (" + clock(prayer / 60, prayer % 60) +
+                "). التذكير هيجي في " + clock(hour, minute) + " زي ما اخترت، وغيّره لو تحب."
         }
     }
-    return ReminderSlot(hour, minute, null)
+    return null
 }
 
 internal fun clock(hour: Int, minute: Int): String {

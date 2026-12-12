@@ -17,6 +17,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Unit tests
+        run: |
+          set +e
+          gradle --no-daemon testDebugUnitTest > unit.log 2>&1
+          code=$?
+          tail -n 60 unit.log
+          exit $code
       - name: Build debug APK
         run: |
           set +e
@@ -24,6 +31,14 @@ jobs:
           code=$?
           tail -n 120 build.log
           exit $code
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nur-unit-tests
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
       - uses: actions/upload-artifact@v4
         with:
           name: nur-debug-apk

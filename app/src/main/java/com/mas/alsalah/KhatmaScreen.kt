@@ -171,10 +171,9 @@ internal fun KhatmaScreen(
                             modifier = Modifier.clip(RoundedCornerShape(2.dp))
                                 .clickable {
                                     TimePickerDialog(context, { _, h, m ->
-                                        val resolved = resolveReminderSlot(h, m, prayers)
-                                        hour = resolved.hour
-                                        minute = resolved.minute
-                                        slotNote = resolved.note
+                                        hour = h
+                                        minute = m
+                                        slotNote = reminderWarning(h, m, prayers)
                                     }, hour, minute, false).show()
                                 }
                                 .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -213,10 +212,7 @@ internal fun KhatmaScreen(
                 }
                 Spacer(Modifier.height(14.dp))
                 PaperButton("ابدأ الخطة") {
-                    val resolved = resolveReminderSlot(hour, minute, prayers)
-                    hour = resolved.hour
-                    minute = resolved.minute
-                    slotNote = resolved.note
+                    slotNote = reminderWarning(hour, minute, prayers)
                     plan = KhatmaStore.start(context, months, hour, minute, today)
                     KhatmaReminder.schedule(context, plan)
                 }
@@ -313,11 +309,10 @@ internal fun KhatmaScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PaperButton("تغيير الوقت", filled = false, modifier = Modifier.weight(1f)) {
                             TimePickerDialog(context, { _, h, m ->
-                                val resolved = resolveReminderSlot(h, m, prayers)
-                                hour = resolved.hour
-                                minute = resolved.minute
-                                slotNote = resolved.note
-                                plan = plan.copy(reminderHour = resolved.hour, reminderMinute = resolved.minute)
+                                hour = h
+                                minute = m
+                                slotNote = reminderWarning(h, m, prayers)
+                                plan = plan.copy(reminderHour = h, reminderMinute = m)
                                 KhatmaStore.save(context, plan)
                                 KhatmaReminder.schedule(context, plan)
                             }, plan.reminderHour, plan.reminderMinute, false).show()

@@ -96,3 +96,45 @@ adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
 sleep 6
 shot 46-khatma-after-restart
 echo "label after restart: $(dump; grep -o 'text="الختم [^"]*"' /tmp/u.xml | head -1)"
+
+echo "=== TIMED REMINDER AT THE CHOSEN LOCAL TIME ==="
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow > /dev/null 2>&1 || true
+TODAY=$(( $(date +%s) / 86400 ))
+H=$(date -d '+2 minutes' +%H); M=$(date -d '+2 minutes' +%M)
+echo "emulator clock $(date '+%F %T %Z'), chosen reminder $H:$M"
+cat > /tmp/khatma_plan.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="active" value="true" />
+    <int name="months" value="3" />
+    <long name="start" value="$TODAY" />
+    <long name="end" value="$(( TODAY + 89 ))" />
+    <int name="page" value="45" />
+    <int name="hour" value="$(( 10#$H ))" />
+    <int name="minute" value="$(( 10#$M ))" />
+    <boolean name="remind" value="true" />
+    <int name="done_days" value="3" />
+    <int name="streak" value="2" />
+    <int name="best" value="2" />
+</map>
+XML
+adb shell am force-stop $PKG
+adb shell "run-as $PKG sh -c 'cat > shared_prefs/khatma_plan.xml'" < /tmp/khatma_plan.xml
+adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
+sleep 7
+shot 47-khatma-timed-plan
+adb shell dumpsys alarm > shots/alarm-dump.txt 2>&1
+grep -n "KhatmaAlarmReceiver" shots/alarm-dump.txt | head -5
+grep -A 6 "KhatmaAlarmReceiver" shots/alarm-dump.txt | grep -E "when|RTC" | head -5
+echo "waiting for the chosen time..."
+sleep 150
+adb shell dumpsys notification --noredact > shots/notification-after-fire.txt 2>&1
+if grep -q "ورد الختم اليوم" shots/notification-after-fire.txt; then
+  echo "REMINDER FIRED at the chosen local time"
+else
+  echo "REMINDER DID NOT FIRE"
+fi
+adb shell cmd statusbar expand-notifications > /dev/null 2>&1
+sleep 2
+shot 48-khatma-fired
+adb shell cmd statusbar collapse > /dev/null 2>&1

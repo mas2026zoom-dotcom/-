@@ -245,6 +245,12 @@ private val duas = listOf(
     LaunchedEffect(settings.latitude, settings.longitude, settings.calculationMethod) {
         if (settings.latitude != null && settings.longitude != null) PrayerNotificationScheduler.scheduleNext(context)
     }
+    // Keep the daily khatma reminder alive across launches and updates, at the
+    // exact time the reader chose.
+    LaunchedEffect(Unit) {
+        val plan = KhatmaStore.load(context)
+        if (plan.active) KhatmaReminder.schedule(context, plan)
+    }
     val prayerTimes = remember(settings.latitude, settings.longitude, settings.calculationMethod, today) {
         if (latitude != null && longitude != null)
             runCatching { PrayerCalculator.calculate(today, latitude, longitude, zone, method.calculation()) }.getOrNull()
