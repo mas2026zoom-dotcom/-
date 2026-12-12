@@ -191,13 +191,13 @@ private fun pageStyle(sizeSp: Float, color: Color = QPage.Ink) = TextStyle(
     fontFamily = AmiriQuran,
     fontWeight = FontWeight.Normal,
     fontSize = sizeSp.sp,
-    lineHeight = (sizeSp * 2.12f).sp,
+    lineHeight = (sizeSp * 2.2f).sp,
     color = color,
     textAlign = TextAlign.Justify,
     textDirection = TextDirection.Rtl
 )
 
-private fun ringSize(sizeSp: Float): TextUnit = (sizeSp * 1.22f).sp
+private fun ringSize(sizeSp: Float): TextUnit = (sizeSp * 1.16f).sp
 
 private fun blocksHeight(
     measurer: TextMeasurer,
@@ -231,12 +231,17 @@ private fun blocksHeight(
  * is ever clipped and the type never jumps between pages. Height is the page
  * body the caller measured, so it adapts to the device instead of guessing.
  */
+private val mushafSizeCache = HashMap<String, Float>()
+
 @Composable
 internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
     val context = LocalContext.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 6)
+    val key = width.value.toInt().toString() + "x" + height.value.toInt().toString()
     return remember(width, height) {
+        mushafSizeCache[key]?.let { return@remember it }
+        val result = run {
         val widthPx = with(density) { width.roundToPx() }
         val heightPx = with(density) { height.roundToPx() } * 0.985f
         val headerPx = with(density) { 40.dp.toPx() }
@@ -254,9 +259,12 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
                 blocksHeight(measurer, blocks, size, widthPx, headerPx, bismPx, gapPx) <= heightPx
             }
             if (fits) { chosen = size; break }
-            size -= 0.5f
+            size -= 1f
         }
         chosen
+        }
+        mushafSizeCache[key] = result
+        result
     }
 }
 
@@ -268,13 +276,13 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
  * size, and never so large that the page has to clip.
  */
 @Composable
-private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): Float {
+private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): Pair<Float, Boolean> {
     val context = LocalContext.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 6)
     return remember(page, baseSp, width, height) {
         val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
-        if (blocks.isNullOrEmpty()) return@remember baseSp
+        if (blocks.isNullOrEmpty()) return@remember baseSp to true
         val widthPx = with(density) { width.roundToPx() }
         val heightPx = with(density) { height.roundToPx() } * 0.985f
         val headerPx = with(density) { 40.dp.toPx() }
@@ -282,10 +290,11 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): F
         val gapPx = with(density) { 12.dp.toPx() }
         var size = baseSp * 1.34f
         while (size > baseSp) {
-            if (blocksHeight(measurer, blocks, size, widthPx, headerPx, bismPx, gapPx) <= heightPx) return@remember size
+            if (blocksHeight(measurer, blocks, size, widthPx, headerPx, bismPx, gapPx) <= heightPx) return@remember size to true
             size -= 0.5f
         }
-        baseSp
+        val fitsAtBase = blocksHeight(measurer, blocks, baseSp, widthPx, headerPx, bismPx, gapPx) <= heightPx
+        baseSp to fitsAtBase
     }
 }
 
@@ -296,8 +305,8 @@ internal fun QuranPageBody(
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val fitted = rememberPageSize(page, sizeSp, maxWidth, maxHeight)
-        PageColumn(page, fitted, Modifier.fillMaxSize())
+        val (fitted, fits) = rememberPageSize(page, sizeSp, maxWidth, maxHeight)
+        PageColumn(page, fitted, fits, Modifier.fillMaxSize())
     }
 }
 
@@ -305,6 +314,7 @@ internal fun QuranPageBody(
 private fun PageColumn(
     page: Int,
     sizeSp: Float,
+    fits: Boolean,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -348,11 +358,13 @@ private fun PageColumn(
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        val base = if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())
         Column(
             modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 8.dp)
+                .fillMaxSize()
+                .then(base)
+                .padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.Top
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 6.dp),
