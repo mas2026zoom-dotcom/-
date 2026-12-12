@@ -1,6 +1,11 @@
 name: Nur timezone proof (artifacts only)
 on:
   workflow_dispatch:
+  push:
+    branches: [design/nur]
+    paths:
+      - 'ci/nur-tz.sh'
+      - '.github/workflows/nur-tz.yml'
 permissions:
   contents: read
   actions: read
