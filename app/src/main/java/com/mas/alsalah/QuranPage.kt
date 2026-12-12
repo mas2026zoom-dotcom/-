@@ -3,9 +3,11 @@ package com.mas.alsalah
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -260,8 +262,47 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
 
 /* ------------------------------ drawing the page ------------------------------ */
 
+/**
+ * The mushaf size is the floor; a short page may set its text a little larger
+ * so it does not sit half empty, but never larger than a third above the mushaf
+ * size, and never so large that the page has to clip.
+ */
+@Composable
+private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): Float {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 6)
+    return remember(page, baseSp, width, height) {
+        val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
+        if (blocks.isNullOrEmpty()) return@remember baseSp
+        val widthPx = with(density) { width.roundToPx() }
+        val heightPx = with(density) { height.roundToPx() } * 0.985f
+        val headerPx = with(density) { 40.dp.toPx() }
+        val bismPx = with(density) { 34.dp.toPx() }
+        val gapPx = with(density) { 12.dp.toPx() }
+        var size = baseSp * 1.34f
+        while (size > baseSp) {
+            if (blocksHeight(measurer, blocks, size, widthPx, headerPx, bismPx, gapPx) <= heightPx) return@remember size
+            size -= 0.5f
+        }
+        baseSp
+    }
+}
+
 @Composable
 internal fun QuranPageBody(
+    page: Int,
+    sizeSp: Float,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val fitted = rememberPageSize(page, sizeSp, maxWidth, maxHeight)
+        PageColumn(page, fitted, Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun PageColumn(
     page: Int,
     sizeSp: Float,
     modifier: Modifier = Modifier
