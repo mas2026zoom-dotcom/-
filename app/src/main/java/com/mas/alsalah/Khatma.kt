@@ -257,6 +257,10 @@ internal object KhatmaReminder {
 
     fun post(context: Context, plan: KhatmaPlan) {
         ensureChannel(context)
+        android.util.Log.i(
+            "Khatma",
+            "REMINDER_POSTED hour=" + plan.reminderHour + " minute=" + plan.reminderMinute + " id=6102"
+        )
         val today = LocalDate.now()
         val start = plan.portionStart(today)
         val end = plan.portionEnd(today)
@@ -288,6 +292,11 @@ internal object KhatmaReminder {
 class KhatmaAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val plan = KhatmaStore.load(context)
+        android.util.Log.i(
+            "Khatma",
+            "REMINDER_FIRED active=" + plan.active + " enabled=" + plan.reminderEnabled +
+                " at=" + plan.reminderHour + ":" + plan.reminderMinute
+        )
         if (plan.active && plan.reminderEnabled) {
             KhatmaReminder.post(context, plan)
             KhatmaReminder.schedule(context, plan)

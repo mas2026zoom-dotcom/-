@@ -53,18 +53,31 @@ measure_paging() {
   grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile" "shots/gfxinfo-$out.txt"
 }
 
-echo "=== READER (design 2 text pages) ==="
+echo "=== READER: pages must report PAGE_FITS, never PAGE_OVERFLOW ==="
 for p in 1 2 293 552 604; do
   adb shell am force-stop $PKG > /dev/null 2>&1
+  adb shell logcat -c > /dev/null 2>&1
   adb shell am start -n $PKG/.MainActivity --es open mushaf:$p > /dev/null 2>&1
-  sleep 7
+  sleep 8
   shot 30-reader-page$p
-  echo "reader page $p shows: $(reader_page)"
+  adb shell input swipe 540 1800 540 900 300
+  sleep 2
+  shot 30-reader-page$p-end
+  adb shell logcat -d -s QuranPage:* > shots/logcat-page$p.txt 2>&1
+  echo "page $p: $(grep -E 'PAGE_(FITS|OVERFLOW)' shots/logcat-page$p.txt | tail -1)"
 done
 
-echo "=== PAGING: text pages vs the old page images ==="
-measure_paging "TEXT" "mushaf:100" text
-measure_paging "IMAGE" "mushaf-image:100" image
+echo "=== PAGING ==="
+adb shell am force-stop $PKG > /dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es open mushaf:100 > /dev/null 2>&1
+sleep 8
+echo "start page: $(reader_page)"
+adb shell dumpsys gfxinfo $PKG reset > /dev/null 2>&1
+for i in $(seq 1 12); do adb shell input swipe 250 1200 950 1200 90; sleep 0.25; done
+sleep 1
+adb shell dumpsys gfxinfo $PKG > shots/gfxinfo-text.txt 2>&1
+echo "end page: $(reader_page)"
+grep -E "Total frames rendered|50th percentile|90th percentile" shots/gfxinfo-text.txt
 
 echo "=== KHATMA ==="
 adb shell am force-stop $PKG > /dev/null 2>&1
@@ -102,9 +115,13 @@ echo "after restart: $(dump; grep -o 'text="الختم [^"]*"' /tmp/u.xml | head
 
 echo "=== TIMED REMINDER AT THE CHOSEN LOCAL TIME ==="
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow > /dev/null 2>&1 || true
-TODAY=$(( $(date +%s) / 86400 ))
-H=$(date -d '+2 minutes' +%H); M=$(date -d '+2 minutes' +%M)
-echo "emulator clock $(date '+%F %T %Z'), chosen reminder $H:$M"
+DEV_NOW=$(adb shell date +%s | tr -d '\r')
+DEV_TZ=$(adb shell getprop persist.sys.timezone | tr -d '\r')
+TARGET=$(( DEV_NOW + 120 ))
+TH=$(TZ="$DEV_TZ" date -d "@$TARGET" +%H)
+TM=$(TZ="$DEV_TZ" date -d "@$TARGET" +%M)
+TODAY=$(( DEV_NOW / 86400 ))
+echo "device clock $(adb shell date | tr -d '\r') zone $DEV_TZ, chosen reminder $TH:$TM"
 cat > /tmp/khatma_plan.xml <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
@@ -113,8 +130,8 @@ cat > /tmp/khatma_plan.xml <<XML
     <long name="start" value="$TODAY" />
     <long name="end" value="$(( TODAY + 89 ))" />
     <int name="page" value="45" />
-    <int name="hour" value="$(( 10#$H ))" />
-    <int name="minute" value="$(( 10#$M ))" />
+    <int name="hour" value="$(( 10#$TH ))" />
+    <int name="minute" value="$(( 10#$TM ))" />
     <boolean name="remind" value="true" />
     <int name="done_days" value="3" />
     <int name="streak" value="2" />
@@ -123,23 +140,26 @@ cat > /tmp/khatma_plan.xml <<XML
 XML
 adb shell am force-stop $PKG
 adb shell "run-as $PKG sh -c 'cat > shared_prefs/khatma_plan.xml'" < /tmp/khatma_plan.xml
+adb shell logcat -c > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
-sleep 7
+sleep 8
 shot 47-khatma-timed-plan
 adb shell dumpsys alarm > shots/alarm-dump-timed.txt 2>&1
-grep -A 4 "KhatmaAlarmReceiver" shots/alarm-dump-timed.txt | head -8
-echo "waiting for the chosen time..."
+grep -A 2 "KhatmaAlarmReceiver" shots/alarm-dump-timed.txt | grep -E "origWhen|whenElapsed" | head -3
+echo "waiting until the chosen time..."
 sleep 150
+adb shell logcat -d -s Khatma:* > shots/logcat-reminder.txt 2>&1
+grep -E "REMINDER_(FIRED|POSTED)" shots/logcat-reminder.txt || echo "no reminder in logcat"
 adb shell dumpsys notification --noredact > shots/notification-after-fire.txt 2>&1
 if grep -q "ورد الختم اليوم" shots/notification-after-fire.txt; then
-  echo "REMINDER FIRED at the chosen local time"
+  echo "REMINDER CONFIRMED: notification present in dumpsys"
+  adb shell cmd statusbar expand-notifications > /dev/null 2>&1
+  sleep 3
+  shot 48-khatma-fired
+  adb shell cmd statusbar collapse > /dev/null 2>&1
 else
-  echo "REMINDER DID NOT FIRE"
+  echo "REMINDER MISSING: no khatma notification in dumpsys"
 fi
-adb shell cmd statusbar expand-notifications > /dev/null 2>&1
-sleep 2
-shot 48-khatma-fired
-adb shell cmd statusbar collapse > /dev/null 2>&1
 
 echo "=== INSTALL OVER THE PREVIOUS BUILD ==="
 curl -sSL --retry 3 -o /tmp/prior.apk "https://github.com/mas2026zoom-dotcom/-/releases/download/apk-latest/al-salah-debug.apk" || true

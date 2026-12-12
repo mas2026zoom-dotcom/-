@@ -11,14 +11,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -29,8 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -165,35 +167,27 @@ internal fun arDigits(value: Int): String {
 
 /* ------------------------------ setting the page ------------------------------ */
 
-private data class Flow(val text: AnnotatedString, val placeholders: List<AnnotatedString.Range<Placeholder>>)
+/**
+ * The verse marker is a character, not an overlay: U+06DD (end of ayah) is an
+ * enclosing sign that Amiri Quran draws as a rosette around the digits that
+ * follow it. It takes its own advance width in the line, so nothing can ever be
+ * drawn over a letter, and the measured layout is exactly the rendered one.
+ */
+private const val END_OF_AYAH = "\u06DD"
 
-/** The ring plus half an em of clearance each side, so no glyph can run into it. */
-private fun ringSlot(ayah: Int, sizeSp: Float): Pair<TextUnit, TextUnit> {
-    val diameter = sizeSp * if (ayah >= 100) 1.38f else 1.16f
-    val width = diameter + sizeSp * 0.5f
-    return width.sp to diameter.sp
-}
-
-private fun flowOf(verses: List<QuranVerse>, sizeSp: Float): Flow {
+private fun flowOf(verses: List<QuranVerse>): AnnotatedString {
     val builder = AnnotatedString.Builder()
-    val placeholders = ArrayList<AnnotatedString.Range<Placeholder>>(verses.size)
     verses.forEachIndexed { position, verse ->
         builder.append(verse.text.trim())
         // NBSP keeps the verse ending and its number on the same line.
         builder.append("\u00A0")
         val start = builder.length
+        builder.append(END_OF_AYAH)
         builder.append(arDigits(verse.ayah))
-        val end = builder.length
-        builder.addStringAnnotation("androidx.compose.foundation.text.inlineContent", QPage.INLINE_ID + verse.ayah, start, end)
-        val (width, height) = ringSlot(verse.ayah, sizeSp)
-        placeholders.add(
-            AnnotatedString.Range(
-                Placeholder(width, height, PlaceholderVerticalAlign.TextCenter), start, end
-            )
-        )
+        builder.addStyle(SpanStyle(color = QPage.Teal), start, builder.length)
         if (position != verses.lastIndex) builder.append(" ")
     }
-    return Flow(builder.toAnnotatedString(), placeholders)
+    return builder.toAnnotatedString()
 }
 
 private fun pageStyle(sizeSp: Float, color: Color = QPage.Ink) = TextStyle(
@@ -227,11 +221,9 @@ private fun blocksHeight(
     blocks.forEachIndexed { position, block ->
         if (block.title != null) total += headerPx
         if (block.bismillah != null) total += bismPx
-        val flow = flowOf(block.verses, sizeSp)
         val layout = measurer.measure(
-            text = flow.text,
+            text = flowOf(block.verses),
             style = pageStyle(sizeSp),
-            placeholders = flow.placeholders,
             constraints = Constraints(maxWidth = widthPx),
             layoutDirection = LayoutDirection.Rtl
         )
@@ -257,7 +249,7 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
     return remember(width, height) {
         mushafSizeCache[key]?.let { return@remember it }
         val result = run {
-        val widthPx = with(density) { width.roundToPx() }
+        val widthPx = with(density) { width.roundToPx() } - with(density) { 36.dp.roundToPx() }
         val heightPx = with(density) { height.roundToPx() } * 0.98f - chromePx(density)
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
@@ -298,7 +290,7 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): P
     return remember(page, baseSp, width, height) {
         val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
         if (blocks.isNullOrEmpty()) return@remember baseSp to true
-        val widthPx = with(density) { width.roundToPx() }
+        val widthPx = with(density) { width.roundToPx() } - with(density) { 36.dp.roundToPx() }
         val heightPx = with(density) { height.roundToPx() } * 0.98f - chromePx(density)
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
@@ -340,40 +332,17 @@ private fun PageColumn(
     val density = LocalDensity.current
     fun numeralFor(ayah: Int): Float = sizeSp * if (ayah >= 100) 0.44f else if (ayah >= 10) 0.56f else 0.62f
 
-    val inline = remember(sizeSp, page) {
-        val map = HashMap<String, InlineTextContent>()
-        for (block in blocks) {
-            for (verse in block.verses) {
-                val id = QPage.INLINE_ID + verse.ayah
-                val (slotWidth, slotHeight) = ringSlot(verse.ayah, sizeSp)
-                val slotWidthDp = with(density) { slotWidth.toDp() }
-                val slotHeightDp = with(density) { slotHeight.toDp() }
-                map[id] = InlineTextContent(
-                    Placeholder(slotWidth, slotHeight, PlaceholderVerticalAlign.TextCenter)
-                ) {
-                    Box(
-                        Modifier.size(slotWidthDp, slotHeightDp).drawBehind {
-                            drawCircle(
-                                QPage.Teal.copy(alpha = 0.92f),
-                                radius = size.height / 2f - 0.7.dp.toPx(),
-                                center = Offset(size.width / 2f, size.height / 2f),
-                                style = Stroke(1.15.dp.toPx())
-                            )
-                        },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = arDigits(verse.ayah),
-                            color = QPage.Teal,
-                            fontSize = numeralFor(verse.ayah).sp,
-                            fontFamily = PlexArabic,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
+    var contentHeight by remember { mutableStateOf(0) }
+    var availableHeight by remember { mutableStateOf(0) }
+    LaunchedEffect(contentHeight, availableHeight, page) {
+        if (contentHeight > 0 && availableHeight > 0 && contentHeight > availableHeight) {
+            android.util.Log.w(
+                "QuranPage",
+                "PAGE_OVERFLOW page=" + page + " content=" + contentHeight + " available=" + availableHeight
+            )
+        } else if (contentHeight > 0) {
+            android.util.Log.i("QuranPage", "PAGE_FITS page=" + page + " content=" + contentHeight + " available=" + availableHeight)
         }
-        map
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -381,8 +350,10 @@ private fun PageColumn(
         Column(
             modifier
                 .fillMaxSize()
+                .onSizeChanged { availableHeight = it.height }
                 .then(base)
-                .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 18.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 18.dp)
+            .onSizeChanged { contentHeight = it.height },
             verticalArrangement = Arrangement.Top
         ) {
             Row(
@@ -455,11 +426,9 @@ private fun PageColumn(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     )
                 }
-                val flow = remember(block, sizeSp) { flowOf(block.verses, sizeSp) }
                 Text(
-                    text = flow.text,
+                    text = remember(block) { flowOf(block.verses) },
                     style = pageStyle(sizeSp),
-                    inlineContent = inline,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (position != blocks.lastIndex) Spacer(Modifier.height(12.dp))
