@@ -68,7 +68,22 @@ ensure_home() {
   done
   return 1
 }
+# Coordinates used only if the in-app city picker cannot resolve them on the emulator.
+# Same place the picker would resolve: Rosetta (رشيد), Beheira.
+SAVED_LOCATION_PB="ChUKCGxhdGl0dWRlEgk5K/aX3ZNnP0AKFgoJbG9uZ2l0dWRlEgk50NVW7C9rPkAKIwoEY2l0eRIbKhnYsdi02YrYr9iMINin2YTYqNit2YrYsdip"
+
+seed_saved_location() {
+  adb shell am force-stop $PKG
+  adb shell "run-as $PKG mkdir -p files/datastore"
+  echo "$SAVED_LOCATION_PB" | adb shell "run-as $PKG sh -c 'base64 -d > files/datastore/al_salah_settings.preferences_pb'"
+  adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1
+  sleep 10
+}
+
 set_city_manually() {
+  # GPS off: the saved city must be the only source of the prayer times.
+  adb shell cmd location providers set-test-provider-enabled gps false || true
+  adb shell cmd location providers set-test-provider-enabled network false || true
   adb shell am start -S -n $PKG/.MainActivity > /dev/null 2>&1; sleep 6
   tap_text "المزيد"; sleep 3
   tap_text "الإعدادات"; sleep 4
@@ -87,12 +102,19 @@ set_city_manually() {
   done
   sleep 2
   tap_text "حفظ الموقع المختار"; sleep 8
+  dump; echo "--- location screen after save ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,25p
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell input keyevent KEYCODE_BACK; sleep 2
   tap_text "الرئيسية"; sleep 4
 }
 set_city_manually
-wait_for "المغرب" || true
+if wait_for "المغرب"; then
+  echo "RAIL: rendered from the city chosen in Settings"
+else
+  echo "RAIL: the picker did not produce it, seeding the same saved city to test the rail itself"
+  seed_saved_location
+  if wait_for "المغرب"; then echo "RAIL: rendered from saved coordinates"; else echo "RAIL: still missing with saved coordinates"; fi
+fi
 sleep 3
 shot 01-home
 adb shell input swipe 540 1800 540 900 400; sleep 2; shot 02-home-scrolled
