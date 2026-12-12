@@ -206,6 +206,14 @@ private fun pageStyle(sizeSp: Float, color: Color = QPage.Ink) = TextStyle(
     textDirection = TextDirection.Rtl
 )
 
+/**
+ * Everything on the page that is not verse text: the meta line, its rule, the
+ * spacers and the page padding. The fit must subtract it, or the last line is
+ * measured as fitting and then clipped by the bottom of the page.
+ */
+private fun chromePx(density: androidx.compose.ui.unit.Density): Float =
+    with(density) { (18 + 1 + 10 + 10 + 8 + 18).dp.toPx() }
+
 private fun blocksHeight(
     measurer: TextMeasurer,
     blocks: List<QBlock>,
@@ -250,7 +258,7 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
         mushafSizeCache[key]?.let { return@remember it }
         val result = run {
         val widthPx = with(density) { width.roundToPx() }
-        val heightPx = with(density) { height.roundToPx() } * 0.90f
+        val heightPx = with(density) { height.roundToPx() } * 0.98f - chromePx(density)
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
@@ -291,7 +299,7 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): P
         val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
         if (blocks.isNullOrEmpty()) return@remember baseSp to true
         val widthPx = with(density) { width.roundToPx() }
-        val heightPx = with(density) { height.roundToPx() } * 0.90f
+        val heightPx = with(density) { height.roundToPx() } * 0.98f - chromePx(density)
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
