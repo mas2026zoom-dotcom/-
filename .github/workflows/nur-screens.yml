@@ -42,6 +42,18 @@ jobs:
           code=$?
           tail -n 120 build.log
           exit $code
+      - name: Build review release APK (same key, installable over the last build)
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/stable.keystore"
+          export ANDROID_KEYSTORE_PASSWORD=android
+          export ANDROID_KEY_ALIAS=androiddebugkey
+          export ANDROID_KEY_PASSWORD=android
+          gradle --no-daemon assembleRelease
+      - name: Upload review release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nur-release-apk
+          path: app/build/outputs/apk/release/*.apk
       - name: Upload unit test report
         if: always()
         uses: actions/upload-artifact@v4
