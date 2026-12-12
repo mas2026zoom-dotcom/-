@@ -142,7 +142,7 @@ internal fun KhatmaScreen(
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End
                     )
                     Text(
-                        "تبدأ اليوم وتنتهي " + preview.first.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ar"))) +
+                        "تبدأ اليوم وتنتهي " + arDigitsIn(preview.first.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ar")))) +
                             " · " + arDigits(preview.second.toInt()) + " يومًا",
                         color = QPage.InkMute, fontSize = 11.sp, fontFamily = PlexArabic,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.End
@@ -211,7 +211,7 @@ internal fun KhatmaScreen(
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                PaperButton("ابدأ الخطة") {
+                PaperButton("ابدأ الخطة", modifier = Modifier.fillMaxWidth()) {
                     slotNote = reminderWarning(hour, minute, prayers)
                     plan = KhatmaStore.start(context, months, hour, minute, today)
                     KhatmaReminder.schedule(context, plan)
@@ -235,7 +235,7 @@ internal fun KhatmaScreen(
                             )
                             Text(
                                 "باقي " + arDigits(plan.daysLeft(today)) + " يومًا · تنتهي " +
-                                    plan.endDate().format(DateTimeFormatter.ofPattern("d MMMM", Locale("ar"))),
+                                    arDigitsIn(plan.endDate().format(DateTimeFormatter.ofPattern("d MMMM", Locale("ar")))),
                                 color = QPage.InkMute, fontSize = 11.sp, fontFamily = PlexArabic
                             )
                         }
@@ -333,6 +333,13 @@ internal fun KhatmaScreen(
             }
         }
     }
+}
+
+/** Arabic-Indic digits everywhere on this screen, including formatted dates. */
+internal fun arDigitsIn(text: String): String {
+    val out = StringBuilder(text.length)
+    for (ch in text) out.append(if (ch in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[ch - '0'] else ch)
+    return out.toString()
 }
 
 @Composable
