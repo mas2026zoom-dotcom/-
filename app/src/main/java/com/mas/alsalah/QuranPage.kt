@@ -183,6 +183,9 @@ private fun flowOf(verses: List<QuranVerse>): AnnotatedString {
         builder.append("\u00A0")
         val start = builder.length
         builder.append(END_OF_AYAH)
+        // A word joiner keeps the sign and its digits unbreakable, so a line can
+        // never end on an empty medallion with the number on the next line.
+        builder.append("\u2060")
         builder.append(arDigits(verse.ayah))
         builder.addStyle(SpanStyle(color = QPage.Teal), start, builder.length)
         if (position != verses.lastIndex) builder.append(" ")
