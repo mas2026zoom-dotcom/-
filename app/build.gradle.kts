@@ -24,8 +24,8 @@ android {
         applicationId = "com.mas.alsalah"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "3.1.0"
+        versionCode = 13
+        versionName = "3.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -152,8 +152,8 @@ val generateAlSalahLauncherIcons by tasks.registering {
         // Adaptive background is the full artwork at 108dp x 432px; the mask crops it.
         ImageIO.write(scaled(art, 432), "png", File(adaptiveDir, "ic_launcher_background.png"))
         // Notification large icon and the in-app splash mark.
-        ImageIO.write(scaled(art, 432), "png", File(adaptiveDir, "ic_launcher_art.png"))
-        ImageIO.write(scaled(art, 512), "png", File(adaptiveDir, "logo_full.png"))
+        ImageIO.write(scaled(art, 384), "png", File(adaptiveDir, "ic_launcher_art.png"))
+        ImageIO.write(scaled(art, 384), "png", File(adaptiveDir, "logo_full.png"))
     }
 }
 

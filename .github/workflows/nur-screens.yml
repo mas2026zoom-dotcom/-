@@ -26,6 +26,15 @@ jobs:
           code=$?
           tail -n 60 unit.log
           exit $code
+      - name: Install stable signing key
+        env:
+          KS_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          test -n "$KS_B64" || { echo "DEBUG_KEYSTORE_B64 secret missing"; exit 1; }
+          mkdir -p ~/.android
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/stable.keystore"
+          echo "$KS_B64" | base64 -d > ~/.android/debug.keystore
+          echo "STABLE_DEBUG_KEYSTORE=$RUNNER_TEMP/stable.keystore" >> "$GITHUB_ENV"
       - name: Build debug APK
         run: |
           set +e

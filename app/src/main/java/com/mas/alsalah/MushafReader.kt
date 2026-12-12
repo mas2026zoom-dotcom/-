@@ -157,6 +157,18 @@ internal fun MushafReader(
                     scale = (scale + 0.1f).coerceIn(0.85f, 1.3f)
                     prefs.edit().putFloat("text_scale", scale).apply()
                 }
+                Spacer(Modifier.width(6.dp))
+                // The page-image mushaf is still here for anyone who prefers it.
+                Text(
+                    "صفحات",
+                    color = QPage.InkMute,
+                    fontSize = 10.sp,
+                    fontFamily = PlexArabic,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(2.dp))
+                        .clickable { onOpenImagePages(page) }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
                 if (khatma.active) {
                     Spacer(Modifier.width(4.dp))
                     Box(
