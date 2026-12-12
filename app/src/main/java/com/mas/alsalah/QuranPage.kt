@@ -243,7 +243,7 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
         mushafSizeCache[key]?.let { return@remember it }
         val result = run {
         val widthPx = with(density) { width.roundToPx() }
-        val heightPx = with(density) { height.roundToPx() } * 0.985f
+        val heightPx = with(density) { height.roundToPx() } * 0.94f
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
@@ -284,11 +284,11 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): P
         val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
         if (blocks.isNullOrEmpty()) return@remember baseSp to true
         val widthPx = with(density) { width.roundToPx() }
-        val heightPx = with(density) { height.roundToPx() } * 0.985f
+        val heightPx = with(density) { height.roundToPx() } * 0.94f
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
-        var size = baseSp * 1.34f
+        var size = baseSp * 1.7f
         while (size > baseSp) {
             if (blocksHeight(measurer, blocks, size, widthPx, headerPx, bismPx, gapPx) <= heightPx) return@remember size to true
             size -= 0.5f
@@ -322,19 +322,23 @@ private fun PageColumn(
     val blocks = remember(page) { runCatching { QPageText.blocksFor(context, page) }.getOrDefault(emptyList()) }
     val surah = data?.surahOf(page)
     val juz = data?.juzOf(page)
+    val density = LocalDensity.current
     val ring = ringSize(sizeSp)
-    val ringDp = with(LocalDensity.current) { ring.toDp() }
+    fun ringFor(ayah: Int): TextUnit = (sizeSp * if (ayah >= 100) 1.38f else 1.16f).sp
+    fun numeralFor(ayah: Int): Float = sizeSp * if (ayah >= 100) 0.44f else if (ayah >= 10) 0.56f else 0.62f
 
-    val inline = remember(ringDp, sizeSp, page) {
+    val inline = remember(sizeSp, page) {
         val map = HashMap<String, InlineTextContent>()
         for (block in blocks) {
             for (verse in block.verses) {
                 val id = QPage.INLINE_ID + verse.ayah
+                val diameter = ringFor(verse.ayah)
+                val diameterDp = with(density) { diameter.toDp() }
                 map[id] = InlineTextContent(
-                    Placeholder(ring, ring, PlaceholderVerticalAlign.TextCenter)
+                    Placeholder(diameter, diameter, PlaceholderVerticalAlign.TextCenter)
                 ) {
                     Box(
-                        Modifier.size(ringDp).drawBehind {
+                        Modifier.size(diameterDp).drawBehind {
                             drawCircle(
                                 QPage.Teal.copy(alpha = 0.92f),
                                 radius = size.minDimension / 2f - 0.7.dp.toPx(),
@@ -346,7 +350,7 @@ private fun PageColumn(
                         Text(
                             text = arDigits(verse.ayah),
                             color = QPage.Teal,
-                            fontSize = (sizeSp * 0.62f).sp,
+                            fontSize = numeralFor(verse.ayah).sp,
                             fontFamily = PlexArabic,
                             maxLines = 1
                         )
