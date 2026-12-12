@@ -148,9 +148,16 @@ if [ -s /tmp/prior.apk ]; then
   adb install /tmp/prior.apk > shots/install-prior.txt 2>&1
   echo "previous build: $(cat shots/install-prior.txt | tail -1)"
   adb shell dumpsys package $PKG | grep -E "versionCode|versionName" | head -2
-  adb install -r apk/app-debug.apk > shots/install-over.txt 2>&1
+  APK_FILE=apk/app-release.apk
+  [ -f "$APK_FILE" ] || APK_FILE=apk/app-debug.apk
+  echo "installing the exact delivered file: $APK_FILE"
+  sha256sum "$APK_FILE" | tee shots/delivered-apk-sha256.txt
+  adb install -r "$APK_FILE" > shots/install-over.txt 2>&1
   echo "update over it: $(cat shots/install-over.txt | tail -1)"
   adb shell dumpsys package $PKG | grep -E "versionCode|versionName" | head -2
+  INSTALLED=$(adb shell pm path $PKG | head -1 | tr -d '\r' | sed 's/package://')
+  echo "installed at: $INSTALLED"
+  adb shell sha256sum "$INSTALLED" 2>/dev/null | tee shots/installed-apk-sha256.txt || true
 else
   echo "could not fetch the previous APK for the install-over check"
 fi

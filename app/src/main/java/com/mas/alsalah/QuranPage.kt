@@ -167,19 +167,28 @@ internal fun arDigits(value: Int): String {
 
 private data class Flow(val text: AnnotatedString, val placeholders: List<AnnotatedString.Range<Placeholder>>)
 
-private fun flowOf(verses: List<QuranVerse>, ring: TextUnit): Flow {
+/** The ring plus half an em of clearance each side, so no glyph can run into it. */
+private fun ringSlot(ayah: Int, sizeSp: Float): Pair<TextUnit, TextUnit> {
+    val diameter = sizeSp * if (ayah >= 100) 1.38f else 1.16f
+    val width = diameter + sizeSp * 0.5f
+    return width.sp to diameter.sp
+}
+
+private fun flowOf(verses: List<QuranVerse>, sizeSp: Float): Flow {
     val builder = AnnotatedString.Builder()
     val placeholders = ArrayList<AnnotatedString.Range<Placeholder>>(verses.size)
     verses.forEachIndexed { position, verse ->
         builder.append(verse.text.trim())
-        builder.append("\u2009")
+        // NBSP keeps the verse ending and its number on the same line.
+        builder.append("\u00A0")
         val start = builder.length
         builder.append(arDigits(verse.ayah))
         val end = builder.length
         builder.addStringAnnotation("androidx.compose.foundation.text.inlineContent", QPage.INLINE_ID + verse.ayah, start, end)
+        val (width, height) = ringSlot(verse.ayah, sizeSp)
         placeholders.add(
             AnnotatedString.Range(
-                Placeholder(ring, ring, PlaceholderVerticalAlign.TextCenter), start, end
+                Placeholder(width, height, PlaceholderVerticalAlign.TextCenter), start, end
             )
         )
         if (position != verses.lastIndex) builder.append(" ")
@@ -197,8 +206,6 @@ private fun pageStyle(sizeSp: Float, color: Color = QPage.Ink) = TextStyle(
     textDirection = TextDirection.Rtl
 )
 
-private fun ringSize(sizeSp: Float): TextUnit = (sizeSp * 1.16f).sp
-
 private fun blocksHeight(
     measurer: TextMeasurer,
     blocks: List<QBlock>,
@@ -212,7 +219,7 @@ private fun blocksHeight(
     blocks.forEachIndexed { position, block ->
         if (block.title != null) total += headerPx
         if (block.bismillah != null) total += bismPx
-        val flow = flowOf(block.verses, ringSize(sizeSp))
+        val flow = flowOf(block.verses, sizeSp)
         val layout = measurer.measure(
             text = flow.text,
             style = pageStyle(sizeSp),
@@ -243,7 +250,7 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
         mushafSizeCache[key]?.let { return@remember it }
         val result = run {
         val widthPx = with(density) { width.roundToPx() }
-        val heightPx = with(density) { height.roundToPx() } * 0.94f
+        val heightPx = with(density) { height.roundToPx() } * 0.90f
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
@@ -284,7 +291,7 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): P
         val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
         if (blocks.isNullOrEmpty()) return@remember baseSp to true
         val widthPx = with(density) { width.roundToPx() }
-        val heightPx = with(density) { height.roundToPx() } * 0.94f
+        val heightPx = with(density) { height.roundToPx() } * 0.90f
         val headerPx = with(density) { 40.dp.toPx() }
         val bismPx = with(density) { 34.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
@@ -323,8 +330,6 @@ private fun PageColumn(
     val surah = data?.surahOf(page)
     val juz = data?.juzOf(page)
     val density = LocalDensity.current
-    val ring = ringSize(sizeSp)
-    fun ringFor(ayah: Int): TextUnit = (sizeSp * if (ayah >= 100) 1.38f else 1.16f).sp
     fun numeralFor(ayah: Int): Float = sizeSp * if (ayah >= 100) 0.44f else if (ayah >= 10) 0.56f else 0.62f
 
     val inline = remember(sizeSp, page) {
@@ -332,16 +337,18 @@ private fun PageColumn(
         for (block in blocks) {
             for (verse in block.verses) {
                 val id = QPage.INLINE_ID + verse.ayah
-                val diameter = ringFor(verse.ayah)
-                val diameterDp = with(density) { diameter.toDp() }
+                val (slotWidth, slotHeight) = ringSlot(verse.ayah, sizeSp)
+                val slotWidthDp = with(density) { slotWidth.toDp() }
+                val slotHeightDp = with(density) { slotHeight.toDp() }
                 map[id] = InlineTextContent(
-                    Placeholder(diameter, diameter, PlaceholderVerticalAlign.TextCenter)
+                    Placeholder(slotWidth, slotHeight, PlaceholderVerticalAlign.TextCenter)
                 ) {
                     Box(
-                        Modifier.size(diameterDp).drawBehind {
+                        Modifier.size(slotWidthDp, slotHeightDp).drawBehind {
                             drawCircle(
                                 QPage.Teal.copy(alpha = 0.92f),
-                                radius = size.minDimension / 2f - 0.7.dp.toPx(),
+                                radius = size.height / 2f - 0.7.dp.toPx(),
+                                center = Offset(size.width / 2f, size.height / 2f),
                                 style = Stroke(1.15.dp.toPx())
                             )
                         },
@@ -367,7 +374,7 @@ private fun PageColumn(
             modifier
                 .fillMaxSize()
                 .then(base)
-                .padding(horizontal = 18.dp, vertical = 8.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.Top
         ) {
             Row(
@@ -440,7 +447,7 @@ private fun PageColumn(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     )
                 }
-                val flow = remember(block, sizeSp) { flowOf(block.verses, ring) }
+                val flow = remember(block, sizeSp) { flowOf(block.verses, sizeSp) }
                 Text(
                     text = flow.text,
                     style = pageStyle(sizeSp),

@@ -103,7 +103,7 @@ internal fun KhatmaScreen(
                 Text("خطة الختم", color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 19.sp)
                 Text(
                     "ورد يومي وتذكير ومتابعة",
-                    color = QPage.InkMute, fontSize = 9.sp, letterSpacing = 1.sp, fontFamily = PlexArabic
+                    color = QPage.Ink.copy(alpha = 0.7f), fontSize = 9.5.sp, letterSpacing = 1.sp, fontFamily = PlexArabic
                 )
             }
             Box(Modifier.size(40.dp))
@@ -144,7 +144,7 @@ internal fun KhatmaScreen(
                     Text(
                         "تبدأ اليوم وتنتهي " + arDigitsIn(preview.first.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ar")))) +
                             " · " + arDigits(preview.second.toInt()) + " يومًا",
-                        color = QPage.InkMute, fontSize = 11.sp, fontFamily = PlexArabic,
+                        color = QPage.Ink.copy(alpha = 0.72f), fontSize = 11.sp, fontFamily = PlexArabic,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.End
                     )
                 }
@@ -200,7 +200,7 @@ internal fun KhatmaScreen(
                     if (!exactOk) {
                         Text(
                             "التذكير غير مضبوط بالدقيقة: اسمح بالمنبهات الدقيقة من الإعدادات",
-                            color = QPage.InkMute, fontSize = 10.5.sp, fontFamily = PlexArabic,
+                            color = QPage.Ink.copy(alpha = 0.72f), fontSize = 10.5.sp, fontFamily = PlexArabic,
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.End
                         )
                         Text(
@@ -225,18 +225,25 @@ internal fun KhatmaScreen(
                         ProgressRing(plan.percent)
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                if (plan.finished) "تم الختم" else "الختم " + arDigits(plan.percent) + "٪",
-                                color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 19.sp
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    if (plan.finished) "تم الختم" else "الختم",
+                                    color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 19.sp
+                                )
+                                if (!plan.finished) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(arDigits(plan.percent), color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 19.sp)
+                                    Text("٪", color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 15.sp)
+                                }
+                            }
                             Text(
                                 "قرأت " + arDigits(plan.readPages) + " من " + arDigits(KHATMA_TOTAL_PAGES) + " صفحة",
-                                color = QPage.InkMute, fontSize = 11.sp, fontFamily = PlexArabic
+                                color = QPage.Ink.copy(alpha = 0.72f), fontSize = 11.sp, fontFamily = PlexArabic
                             )
                             Text(
                                 "باقي " + arDigits(plan.daysLeft(today)) + " يومًا · تنتهي " +
                                     arDigitsIn(plan.endDate().format(DateTimeFormatter.ofPattern("d MMMM", Locale("ar")))),
-                                color = QPage.InkMute, fontSize = 11.sp, fontFamily = PlexArabic
+                                color = QPage.Ink.copy(alpha = 0.72f), fontSize = 11.sp, fontFamily = PlexArabic
                             )
                         }
                     }
@@ -256,7 +263,7 @@ internal fun KhatmaScreen(
                     Text(
                         "سلسلة " + arDigits(plan.streak) + " يوم · أفضل سلسلة " + arDigits(plan.bestStreak) + " يوم · " +
                             arDigits(plan.completedDays) + " يوم مكتمل",
-                        color = QPage.InkMute, fontSize = 10.5.sp, fontFamily = PlexArabic,
+                        color = QPage.Ink.copy(alpha = 0.72f), fontSize = 10.5.sp, fontFamily = PlexArabic,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.End
                     )
                     Spacer(Modifier.height(10.dp))
@@ -302,7 +309,7 @@ internal fun KhatmaScreen(
                         if (plan.reminderEnabled) "في " + clock(plan.reminderHour, plan.reminderMinute) + " · " +
                             "القادم " + clock(KhatmaReminder.nextFire(plan).hour, KhatmaReminder.nextFire(plan).minute)
                         else "متوقف",
-                        color = QPage.InkMute, fontSize = 11.sp, fontFamily = PlexArabic,
+                        color = QPage.Ink.copy(alpha = 0.72f), fontSize = 11.sp, fontFamily = PlexArabic,
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp), textAlign = TextAlign.End
                     )
                     Spacer(Modifier.height(8.dp))
@@ -431,8 +438,11 @@ private fun ProgressRing(percent: Int) {
             )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(arDigits(percent) + "٪", color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 20.sp)
-            Text("من الختم", color = QPage.InkMute, fontSize = 8.sp, fontFamily = PlexArabic)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(arDigits(percent), color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 21.sp)
+                Text("٪", color = QPage.Ink, fontFamily = AmiriQuran, fontSize = 15.sp)
+            }
+            Text("من الختم", color = QPage.Ink.copy(alpha = 0.62f), fontSize = 9.sp, fontFamily = PlexArabic)
         }
     }
 }
@@ -453,18 +463,18 @@ private fun BadgeTile(badge: KhatmaBadge, open: Boolean, modifier: Modifier = Mo
         horizontalAlignment = Alignment.End
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (open) Icon(Icons.Outlined.Check, null, tint = QPage.Teal, modifier = Modifier.size(15.dp))
             Text(
                 badge.title,
-                color = if (open) QPage.Ink else QPage.Ink.copy(alpha = 0.4f),
+                color = if (open) QPage.Ink else QPage.Ink.copy(alpha = 0.62f),
                 fontFamily = AmiriQuran, fontSize = 13.sp,
                 modifier = Modifier.weight(1f, fill = false), textAlign = TextAlign.End
             )
-            if (open) Icon(Icons.Outlined.Check, null, tint = QPage.Teal, modifier = Modifier.size(14.dp))
         }
         Text(
             badge.note,
-            color = if (open) QPage.InkMute else QPage.Ink.copy(alpha = 0.3f),
-            fontSize = 8.5.sp, fontFamily = PlexArabic,
+            color = if (open) QPage.InkMute else QPage.Ink.copy(alpha = 0.5f),
+            fontSize = 9.sp, fontFamily = PlexArabic,
             modifier = Modifier.fillMaxWidth().padding(top = 2.dp), textAlign = TextAlign.End
         )
     }

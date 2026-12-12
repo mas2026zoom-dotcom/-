@@ -20,7 +20,7 @@ sleep 45
 adb wait-for-device
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
-adb install -r apk/app-debug.apk || exit 1
+adb install -r apk/app-release.apk || adb install -r apk/app-debug.apk || exit 1
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
 adb shell cmd uimode night yes || true
 # make a real GPS fix available to the fused provider: Rosetta, Egypt
