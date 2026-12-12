@@ -1,0 +1,166 @@
+[
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/raw_voice_isha.ogg.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/raw/voice_isha.ogg"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/drawable-nodpi_ic_launcher_art.png.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/drawable-nodpi/ic_launcher_art.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/drawable-nodpi_ic_launcher_art.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/drawable-nodpi/ic_launcher_art.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/raw_voice_asr.ogg.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/raw/voice_asr.ogg"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/raw_beautiful_adhan.ogg.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/raw/beautiful_adhan.ogg"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/drawable_ic_launcher_background.xml.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/font_amiri_regular.ttf.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/font/amiri_regular.ttf"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/drawable_ic_stat_prayer.xml.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/drawable/ic_stat_prayer.xml"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/font_plex_medium.ttf.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/font/plex_medium.ttf"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/drawable-nodpi_logo_full.png.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/drawable-nodpi/logo_full.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/raw_voice_dhuhr.ogg.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/raw/voice_dhuhr.ogg"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-mdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-anydpi-v33_ic_launcher.xml.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-anydpi-v33/ic_launcher.xml"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/raw_voice_fajr.ogg.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/raw/voice_fajr.ogg"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/font_plex_regular.ttf.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/font/plex_regular.ttf"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.mas.alsalah.app-main-58:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/font_amiri_bold.ttf.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/font/amiri_bold.ttf"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/raw_voice_maghrib.ogg.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/raw/voice_maghrib.ogg"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-anydpi-v33_ic_launcher_round.xml.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-anydpi-v33/ic_launcher_round.xml"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/drawable-nodpi_logo_full.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/drawable-nodpi/logo_full.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-hdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "com.mas.alsalah.app-main-58:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-debug-56:/font_plex_light.ttf.flat",
+        "source": "/home/sandbox/.gradle/daemon/8.9/com.mas.alsalah.app-main-58:/font/plex_light.ttf"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.mas.alsalah.app-main-58:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.mas.alsalah.app-debug-56:/drawable_ic_launcher_monochrome.xml.flat",
+        "source": "com.mas.alsalah.app-main-58:/drawable/ic_launcher_monochrome.xml"
+    }
+]
