@@ -110,22 +110,33 @@ def clock_face(hour, minute):
     print("after the hour tap the dialog reads %s" % header_value(ns, "hour"), flush=True)
     if not value_is(header_value(ns, "hour"), hour):
         return False
-    # minute: the dial is now in minute mode; tap the angle for that minute
-    ref = by_desc(ns, "00") or by_desc(ns, "0")
-    centre = dial(ns) or centre
-    if not ref:
-        print("dial has no 00 node to measure the track", flush=True)
-        return False
-    radius = centre[1] - ref["cy"]
-    if radius <= 0:
-        print("could not measure the dial radius", flush=True)
-        return False
-    theta = math.radians(int(minute) / 60.0 * 360.0)
-    tap_at(centre[0] + radius * math.sin(theta), centre[1] - radius * math.cos(theta))
-    time.sleep(1.5)
+    # minute: the dial is now in minute mode. The labels sit somewhere on the
+    # track, so try the measured radius first and then fractions of the dial box
+    # until the header reads the minute we want.
     ns = nodes(dump())
-    print("after the minute tap the dialog reads %s" % header_value(ns, "minute"), flush=True)
-    return value_is(header_value(ns, "minute"), minute)
+    centre = dial(ns) or centre
+    radii = []
+    ref = by_desc(ns, "00") or by_desc(ns, "0")
+    if ref:
+        radii.append(centre[1] - ref["cy"])
+    for node in ns:
+        if node["rid"].endswith("radial_picker"):
+            b = node["b"]
+            half = min((b[2] - b[0]) / 2.0, (b[3] - b[1]) / 2.0)
+            radii += [half * 0.95, half * 0.8, half * 0.65, half * 0.5]
+    theta = math.radians(int(minute) / 60.0 * 360.0)
+    tried = set()
+    for radius in radii:
+        if radius <= 0 or round(radius) in tried:
+            continue
+        tried.add(round(radius))
+        tap_at(centre[0] + radius * math.sin(theta), centre[1] - radius * math.cos(theta))
+        time.sleep(1.5)
+        shown = header_value(nodes(dump()), "minute")
+        print("minute tap at radius %d -> the dialog reads %s" % (radius, shown), flush=True)
+        if value_is(shown, minute):
+            return True
+    return False
 
 
 def text_entry(hour, minute):
@@ -167,6 +178,16 @@ def text_entry(hour, minute):
             time.sleep(1.2)
             shown = header_value(nodes(dump()), which)
             print("%s field shows %r, want %s, attempt %d" % (which, shown, want, attempt), flush=True)
+            if value_is(shown, want):
+                break
+            # tapping does not always move the caret in this dialog; step focus
+            # to the next field and try again
+            adb("shell", "input", "keyevent", "KEYCODE_TAB")
+            time.sleep(0.8)
+            adb("shell", "input", "text", want)
+            time.sleep(1.2)
+            shown = header_value(nodes(dump()), which)
+            print("%s field after focus step shows %r, want %s" % (which, shown, want), flush=True)
             if value_is(shown, want):
                 break
             ok = False
