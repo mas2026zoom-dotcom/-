@@ -243,6 +243,26 @@ private fun blocksHeight(
  */
 private val mushafSizeCache = HashMap<String, Float>()
 
+/** Excess height of a page at a given size: 0 means the page fits as it is. */
+internal fun pageExcessPx(
+    measurer: TextMeasurer,
+    context: Context,
+    page: Int,
+    sizeSp: Float,
+    widthPx: Int,
+    heightPx: Int,
+    density: androidx.compose.ui.unit.Density
+): Int {
+    val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
+    if (blocks.isNullOrEmpty()) return 0
+    val headerPx = with(density) { 40.dp.toPx() }
+    val bismPx = with(density) { 34.dp.toPx() }
+    val gapPx = with(density) { 12.dp.toPx() }
+    val textWidth = widthPx - with(density) { 36.dp.roundToPx() }
+    val available = (heightPx * 0.98f - chromePx(density)).toInt()
+    return blocksHeight(measurer, blocks, sizeSp, textWidth, headerPx, bismPx, gapPx) - available
+}
+
 @Composable
 internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
     val context = LocalContext.current

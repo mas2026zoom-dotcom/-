@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The reader: one mushaf page at a time, in the chosen design. Type size is
@@ -118,6 +120,32 @@ internal fun MushafReader(
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val base = rememberPageTypeSize(maxWidth, maxHeight)
+            // A one-shot, opt-in check of every page on this exact viewport, so a
+            // page that cannot fit is found by the build rather than by a reader.
+            val checkLayout = (context as? android.app.Activity)?.intent?.getStringExtra("checkLayout") == "1"
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 4)
+            val density = LocalDensity.current
+            LaunchedEffect(checkLayout, base) {
+                if (!checkLayout) return@LaunchedEffect
+                withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val widthPx = with(density) { maxWidth.roundToPx() }
+                    val heightPx = with(density) { maxHeight.roundToPx() }
+                    var overflow = 0
+                    var worstPage = 0
+                    var worst = Int.MIN_VALUE
+                    for (p in 1..QPage.PAGES) {
+                        val excess = pageExcessPx(measurer, context, p, base, widthPx, heightPx, density)
+                        if (excess > 0) overflow++
+                        if (excess > worst) { worst = excess; worstPage = p }
+                    }
+                    android.util.Log.i(
+                        "QuranLayout",
+                        "LAYOUT_CHECK pages=" + QPage.PAGES + " sizeSp=" + base + " overflow=" + overflow +
+                            " worstPage=" + worstPage + " worstExcessPx=" + worst +
+                            " viewport=" + widthPx + "x" + heightPx
+                    )
+                }
+            }
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),

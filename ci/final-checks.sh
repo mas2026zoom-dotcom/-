@@ -67,6 +67,26 @@ for p in 1 2 293 552 604; do
   echo "page $p: $(grep -E 'PAGE_(FITS|OVERFLOW)' shots/logcat-page$p.txt | tail -1)"
 done
 
+echo "=== CORPUS CHECK ON THIS VIEWPORT ==="
+adb shell am force-stop $PKG > /dev/null 2>&1
+adb shell logcat -c > /dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es open mushaf:1 --es checkLayout 1 > /dev/null 2>&1
+sleep 25
+adb shell logcat -d -s QuranLayout:* > shots/layout-check.txt 2>&1
+cat shots/layout-check.txt
+grep -q "LAYOUT_CHECK" shots/layout-check.txt && echo "corpus check ran" || echo "corpus check did not run"
+
+echo "=== ENLARGED TYPE: the last word must still be reachable ==="
+for p in 552 604; do
+  adb shell am force-stop $PKG > /dev/null 2>&1
+  adb shell am start -n $PKG/.MainActivity --es open mushaf:$p > /dev/null 2>&1
+  sleep 7
+  tap_exact "+"; sleep 1; tap_exact "+"; sleep 1; tap_exact "+"; sleep 2
+  shot 32-reader-page$p-enlarged-top
+  for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 700 250; sleep 1; done
+  shot 32-reader-page$p-enlarged-end
+done
+
 echo "=== PAGING ==="
 adb shell am force-stop $PKG > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es open mushaf:100 > /dev/null 2>&1
