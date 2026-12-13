@@ -133,8 +133,12 @@ internal fun MushafReader(
                     var overflow = 0
                     var worstPage = 0
                     var worst = Int.MIN_VALUE
+                    var shrunk = 0
+                    var smallest = Float.MAX_VALUE
                     for (p in 1..QPage.PAGES) {
-                        val excess = pageExcessPx(measurer, context, p, base, widthPx, heightPx, density)
+                        val (size, excess) = fitSizeFor(measurer, context, p, base, widthPx, heightPx, density)
+                        if (size < base) shrunk++
+                        if (size < smallest) smallest = size
                         if (excess > 0) overflow++
                         if (excess > worst) { worst = excess; worstPage = p }
                     }
@@ -142,6 +146,7 @@ internal fun MushafReader(
                         "QuranLayout",
                         "LAYOUT_CHECK pages=" + QPage.PAGES + " sizeSp=" + base + " overflow=" + overflow +
                             " worstPage=" + worstPage + " worstExcessPx=" + worst +
+                            " shrunkPages=" + shrunk + " smallestSp=" + smallest +
                             " viewport=" + widthPx + "x" + heightPx
                     )
                 }

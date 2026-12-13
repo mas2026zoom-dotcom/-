@@ -243,6 +243,42 @@ private fun blocksHeight(
  */
 private val mushafSizeCache = HashMap<String, Float>()
 
+/**
+ * The size a page is actually set at: the mushaf size, grown up to 1.7x when the
+ * page is short, or shrunk only as far as needed when the page is heavy. Returns
+ * the size and the excess height that remains at it (<= 0 means it fits).
+ */
+internal fun fitSizeFor(
+    measurer: TextMeasurer,
+    context: Context,
+    page: Int,
+    baseSp: Float,
+    widthPx: Int,
+    heightPx: Int,
+    density: androidx.compose.ui.unit.Density
+): Pair<Float, Int> {
+    val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
+    if (blocks.isNullOrEmpty()) return baseSp to 0
+    val headerPx = with(density) { 58.dp.toPx() }
+    val bismPx = with(density) { 40.dp.toPx() }
+    val gapPx = with(density) { 12.dp.toPx() }
+    val textWidth = widthPx - with(density) { 36.dp.roundToPx() }
+    val available = (heightPx * 0.98f - chromePx(density)).toInt()
+    fun excess(size: Float) = blocksHeight(measurer, blocks, size, textWidth, headerPx, bismPx, gapPx) - available
+    var grow = baseSp * 1.7f
+    while (grow > baseSp) {
+        if (excess(grow) <= 0) return grow to excess(grow)
+        grow -= 0.5f
+    }
+    if (excess(baseSp) <= 0) return baseSp to excess(baseSp)
+    var shrink = baseSp - 0.5f
+    while (shrink > 13.0f) {
+        if (excess(shrink) <= 0) return shrink to excess(shrink)
+        shrink -= 0.5f
+    }
+    return 13.0f to excess(13.0f)
+}
+
 /** Excess height of a page at a given size: 0 means the page fits as it is. */
 internal fun pageExcessPx(
     measurer: TextMeasurer,
@@ -277,7 +313,7 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
         val headerPx = with(density) { 58.dp.toPx() }
         val bismPx = with(density) { 40.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
-        val candidates = intArrayOf(552, 550, 117, 30, 508, 501, 6, 188, 293, 591, 604, 592, 589)
+        val candidates = intArrayOf(552, 550, 117, 30, 508, 501, 6, 188, 293)
         val pages = candidates.toList().mapNotNull { page ->
             val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
             if (blocks.isNullOrEmpty()) null else blocks
@@ -311,20 +347,10 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): P
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 6)
     return remember(page, baseSp, width, height) {
-        val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
-        if (blocks.isNullOrEmpty()) return@remember baseSp to true
-        val widthPx = with(density) { width.roundToPx() } - with(density) { 36.dp.roundToPx() }
-        val heightPx = with(density) { height.roundToPx() } * 0.98f - chromePx(density)
-        val headerPx = with(density) { 58.dp.toPx() }
-        val bismPx = with(density) { 40.dp.toPx() }
-        val gapPx = with(density) { 12.dp.toPx() }
-        var size = baseSp * 1.7f
-        while (size > baseSp) {
-            if (blocksHeight(measurer, blocks, size, widthPx, headerPx, bismPx, gapPx) <= heightPx) return@remember size to true
-            size -= 0.5f
-        }
-        val fitsAtBase = blocksHeight(measurer, blocks, baseSp, widthPx, headerPx, bismPx, gapPx) <= heightPx
-        baseSp to fitsAtBase
+        val widthPx = with(density) { width.roundToPx() }
+        val heightPx = with(density) { height.roundToPx() }
+        val (size, excess) = fitSizeFor(measurer, context, page, baseSp, widthPx, heightPx, density)
+        size to (excess <= 0)
     }
 }
 
