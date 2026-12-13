@@ -133,6 +133,36 @@ sleep 7
 shot 46-khatma-after-restart
 echo "after restart: $(dump; grep -o 'text="الختم [^"]*"' /tmp/u.xml | head -1)"
 
+# A target that exists in the dump but sits outside the visible area cannot be
+# tapped, and this screen scrolls, so scroll until the control is really on screen.
+SCREEN_H=$(adb shell wm size | tr -d '\r' | sed 's/.*[^0-9]\([0-9]\{3,\}\)$/\1/')
+tap_on_screen() {
+  want="$1"
+  for i in $(seq 1 6); do
+    dump
+    python3 - "$want" "$SCREEN_H" <<'PY' > /tmp/xy3.txt
+import sys, re
+import xml.etree.ElementTree as ET
+want = sys.argv[1]
+h = int(sys.argv[2] or 0)
+best = None
+for n in ET.parse('/tmp/u.xml').iter('node'):
+    t = (n.get('text') or '')
+    if want in t:
+        b = list(map(int, re.findall(r'\d+', n.get('bounds') or '')))
+        if len(b) == 4 and b[1] >= 0 and (h == 0 or b[3] <= h - 40) and b[3] > b[1]:
+            c = ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+            if best is None or c[1] > best[1]:
+                best = c
+print(best[0] if best else '', best[1] if best else '')
+PY
+    read -r X Y < /tmp/xy3.txt
+    if [ -n "$X" ]; then adb shell input tap "$X" "$Y"; echo "tapped $want at $X $Y (dump $i)"; return 0; fi
+    adb shell input swipe 540 1700 540 900 300; sleep 2
+  done
+  echo "still off screen after scrolling: $want"; return 1
+}
+
 echo "=== REMINDER AT A USER-CHOSEN TIME 07:03 (Africa/Cairo) ==="
 adb shell setprop persist.sys.timezone Africa/Cairo > /dev/null 2>&1
 echo "device zone: $(adb shell getprop persist.sys.timezone | tr -d '\r'), clock: $(adb shell date | tr -d '\r')"
@@ -140,9 +170,8 @@ adb shell am force-stop $PKG
 adb shell logcat -c > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
 sleep 8
-dump; echo "--- plan screen before the change ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,14p
 # The plan made above is live, so the reader's own control changes its time.
-tap_text "تغيير الوقت"; sleep 3
+tap_on_screen "تغيير الوقت"; sleep 3
 dump; cp /tmp/u.xml shots/dialog-time-1.xml
 echo "--- time dialog ids ---"; grep -o 'resource-id="[^"]*"' /tmp/u.xml | sort -u | tr '\n' ' '; echo
 echo "--- time dialog texts ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,12p | tr '\n' ' '; echo
@@ -163,7 +192,7 @@ bash ci/tap-id.sh amLabel || true; sleep 1
 bash ci/tap-id.sh button1 || tap_text "حسنًا" || tap_text "OK" || echo "no OK button"
 sleep 3
 shot 49-khatma-time-0703
-dump; echo "--- plan screen after the change ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,14p
+dump; echo "--- reminder card after the change ---"; grep -o 'text="[^"]*"' /tmp/u.xml | grep -E 'في |التذكير' | head -4
 echo "PICKED_TIME 07:03 set through the dialog"
 adb shell logcat -d -s Khatma:* > shots/logcat-scheduled-0703.txt 2>&1
 echo "--- scheduled from the picked time ---"; grep REMINDER_SCHEDULED shots/logcat-scheduled-0703.txt | tail -2
