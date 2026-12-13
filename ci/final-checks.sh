@@ -188,15 +188,7 @@ set_picked_time() {
     sleep 3
     dump; cp /tmp/u.xml "shots/dialog-time-$attempt.xml"
     echo "--- dialog ids (attempt $attempt) ---"; grep -o 'resource-id="[^"]*"' /tmp/u.xml | sort -u | tr '\n' ' '; echo
-    bash ci/tap-id.sh toggle_mode > /dev/null 2>&1 || true; sleep 2
-    bash ci/tap-id.sh input_hour || bash ci/tap-id.sh hours || echo "hour field not found"
-    sleep 1
-    adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
-    adb shell input text "07"; sleep 1
-    bash ci/tap-id.sh input_minute || bash ci/tap-id.sh minutes || echo "minute field not found"
-    sleep 1
-    adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
-    adb shell input text "03"; sleep 1
+    python3 ci/set-time.py 07 03 || echo "set-time could not type the time"
     dump; echo "--- dialog after typing (attempt $attempt) ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,12p | tr '\n' ' '; echo
     bash ci/tap-id.sh am_label > /dev/null 2>&1 || true; sleep 1
     bash ci/tap-id.sh button1 || tap_text "حسنًا" || echo "no OK button"
