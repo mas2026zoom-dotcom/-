@@ -70,6 +70,10 @@ def flat(canvas: int) -> Image.Image:
     return Image.new("RGBA", (canvas, canvas), BACKGROUND)
 
 
+def transparent(canvas: int) -> Image.Image:
+    return Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+
+
 def disc(canvas: int) -> Image.Image:
     out = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
     ImageDraw.Draw(out).ellipse([0, 0, canvas - 1, canvas - 1], fill=BACKGROUND)
@@ -89,7 +93,7 @@ def main() -> int:
     # Adaptive icon layers. The background is the artwork's own deep blue; the
     # foreground carries the complete artwork inside the 72dp viewport.
     write(flat(CANVAS), "drawable-nodpi/ic_launcher_background.png", opaque=True)
-    write(centered_on(art, CANVAS, ADAPTIVE_ART, flat(CANVAS)), "drawable-nodpi/ic_launcher_foreground.png")
+    write(centered_on(art, CANVAS, ADAPTIVE_ART, transparent(CANVAS)), "drawable-nodpi/ic_launcher_foreground.png")
 
     # Notification large icon and the in-app splash mark: the artwork unchanged.
     write(scaled(art, 384), "drawable-nodpi/ic_launcher_art.png")
