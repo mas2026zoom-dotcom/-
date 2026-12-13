@@ -234,6 +234,10 @@ internal object KhatmaReminder {
         var at = now.toLocalDate().atTime(plan.reminderHour, plan.reminderMinute).atZone(zone)
         if (!at.isAfter(now.plusMinutes(1))) at = at.plusDays(1)
         val millis = at.toInstant().toEpochMilli()
+        android.util.Log.i(
+            "Khatma",
+            "REMINDER_SCHEDULED at=" + plan.reminderHour + ":" + plan.reminderMinute + " next=" + at.toString()
+        )
         val pendingIntent = pending(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarm.canScheduleExactAlarms()) {
             alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent)

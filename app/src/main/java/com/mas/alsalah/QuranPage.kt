@@ -335,28 +335,20 @@ private fun PageColumn(
     val density = LocalDensity.current
     fun numeralFor(ayah: Int): Float = sizeSp * if (ayah >= 100) 0.44f else if (ayah >= 10) 0.56f else 0.62f
 
-    var contentHeight by remember { mutableStateOf(0) }
-    var availableHeight by remember { mutableStateOf(0) }
-    LaunchedEffect(contentHeight, availableHeight, page) {
-        if (contentHeight > 0 && availableHeight > 0 && contentHeight > availableHeight) {
-            android.util.Log.w(
-                "QuranPage",
-                "PAGE_OVERFLOW page=" + page + " content=" + contentHeight + " available=" + availableHeight
-            )
-        } else if (contentHeight > 0) {
-            android.util.Log.i("QuranPage", "PAGE_FITS page=" + page + " content=" + contentHeight + " available=" + availableHeight)
-        }
-    }
-
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        val base = if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())
+        val scroll = rememberScrollState()
+        LaunchedEffect(scroll.maxValue, page) {
+            if (scroll.maxValue > 0) {
+                android.util.Log.w("QuranPage", "PAGE_OVERFLOW page=" + page + " excessPx=" + scroll.maxValue)
+            } else {
+                android.util.Log.i("QuranPage", "PAGE_FITS page=" + page)
+            }
+        }
         Column(
             modifier
                 .fillMaxSize()
-                .onSizeChanged { availableHeight = it.height }
-                .then(base)
-                .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 18.dp)
-            .onSizeChanged { contentHeight = it.height },
+                .verticalScroll(scroll)
+                .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.Top
         ) {
             Row(
