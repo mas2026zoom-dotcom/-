@@ -62,16 +62,29 @@ if adb install -r apk/app-release.apk; then echo "INSTALL_OVER_OK"; else echo "I
 adb shell dumpsys package $PKG | grep -m2 -E "versionCode=|versionName="
 launcher_shots 92-icon-after-home 93-icon-after-drawer
 
+# The app's own notification, so the shade shows the real small icon. The
+# settings entry sits below the fold on «اكتشف المزيد», so scroll to it.
+scroll_tap() {
+  local want=$1
+  for try in 1 2 3 4 5 6; do
+    dump
+    if grep -q "$want" /tmp/u.xml; then tap_text "$want"; return 0; fi
+    adb shell input swipe 540 1900 540 900 300; sleep 2
+  done
+  echo "NOT_FOUND_AFTER_SCROLL: $want"
+  return 1
+}
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1; sleep 8
-tap_text "المزيد"; sleep 4
-tap_text "الإعدادات"; sleep 4
-tap_text "تنبيهات الصلاة"; sleep 4
-tap_text "تجربة التنبيه"; sleep 4
-adb shell cmd statusbar expand-notifications; sleep 3
+scroll_tap "المزيد" || true; sleep 4
+scroll_tap "الإعدادات" || true; sleep 4
+scroll_tap "تنبيهات الصلاة" || true; sleep 4
+scroll_tap "تجربة التنبيه" || true; sleep 2
+adb shell dumpsys notification --noredact | grep -c "pkg=com.mas.alsalah" | sed 's/^/ALSALAH_NOTIFICATIONS=/'
+adb shell cmd statusbar expand-notifications; sleep 2
 shot 94-notification-shade
-sleep 4
+sleep 3
 shot 95-notification-shade-later
 adb shell cmd statusbar collapse > /dev/null 2>&1 || true
-adb shell dumpsys notification --noredact | grep -m4 -A2 "com.mas.alsalah" || true
+adb shell dumpsys notification --noredact | grep -m6 -E "pkg=com.mas.alsalah|android.title|channel=" || true
 exit 0
