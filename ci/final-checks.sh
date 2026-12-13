@@ -133,41 +133,62 @@ sleep 7
 shot 46-khatma-after-restart
 echo "after restart: $(dump; grep -o 'text="الختم [^"]*"' /tmp/u.xml | head -1)"
 
-echo "=== REMINDER: real alarm at the reader's chosen time ==="
-# The release build is not debuggable, so the plan is made through the UI at its
-# default reminder time (07:00), the device clock is moved to two minutes before
-# it, and the alarm is allowed to fire for real.
-adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow > /dev/null 2>&1 || true
+echo "=== REMINDER AT A USER-CHOSEN TIME 07:03 (Africa/Cairo) ==="
+adb shell setprop persist.sys.timezone Africa/Cairo > /dev/null 2>&1
+echo "device zone: $(adb shell getprop persist.sys.timezone | tr -d '\r'), clock: $(adb shell date | tr -d '\r')"
 adb shell am force-stop $PKG
 adb shell logcat -c > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
 sleep 8
 tap_exact "٣"; sleep 1
+tap_text "تغيير"; sleep 3
+dump; cp /tmp/u.xml shots/dialog-time-1.xml
+bash ci/tap-id.sh clock_switch || bash ci/tap-id.sh "text input" || bash ci/tap-id.sh "تبديل" || true
+sleep 2; dump; cp /tmp/u.xml shots/dialog-time-2.xml
+bash ci/tap-id.sh hour || true; sleep 1
+adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
+adb shell input text "07"; sleep 1
+bash ci/tap-id.sh minute || true; sleep 1
+adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
+adb shell input text "03"; sleep 1
+dump; cp /tmp/u.xml shots/dialog-time-3.xml
+bash ci/tap-id.sh button1 || tap_text "حسنًا" || tap_text "OK" || true
+sleep 3
+shot 49-khatma-time-0703
 tap_text "ابدأ الخطة"; sleep 3
-adb shell logcat -d -s Khatma:* > shots/logcat-scheduled.txt 2>&1
-echo "--- scheduled by the app ---"; grep REMINDER_SCHEDULED shots/logcat-scheduled.txt || echo "no schedule log"
-adb shell date 121306582026.00 > /dev/null 2>&1
+shot 50-khatma-plan-0703
+adb shell logcat -d -s Khatma:* > shots/logcat-scheduled-0703.txt 2>&1
+echo "--- scheduled from the picked time ---"; grep REMINDER_SCHEDULED shots/logcat-scheduled-0703.txt | tail -2
+echo "--- survives a restart ---"
+adb shell am force-stop $PKG; sleep 1
+adb shell logcat -c > /dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
+sleep 8
+shot 51-khatma-0703-after-restart
+adb shell logcat -d -s Khatma:* > shots/logcat-after-restart.txt 2>&1
+grep REMINDER_SCHEDULED shots/logcat-after-restart.txt | tail -2
+echo "--- move the clock to 07:01 and let 07:03 arrive ---"
+adb shell date 121307012026.00 > /dev/null 2>&1
 echo "device clock now: $(adb shell date | tr -d '\r')"
 adb shell logcat -c > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1
 sleep 5
-adb shell dumpsys alarm > shots/alarm-dump-timed.txt 2>&1
-grep -A 2 "KhatmaAlarmReceiver" shots/alarm-dump-timed.txt | head -4
-echo "waiting for 07:00 on the device clock..."
+adb shell dumpsys alarm > shots/alarm-dump-0703.txt 2>&1
+grep -A 2 "KhatmaAlarmReceiver" shots/alarm-dump-0703.txt | head -4
 sleep 170
-adb shell logcat -d -s Khatma:* > shots/logcat-reminder.txt 2>&1
-grep -E "REMINDER_(SCHEDULED|FIRED|POSTED)" shots/logcat-reminder.txt || echo "no reminder in logcat"
-adb shell dumpsys notification --noredact > shots/notification-after-fire.txt 2>&1
-if grep -q "ورد الختم اليوم" shots/notification-after-fire.txt; then
-  echo "REMINDER CONFIRMED: notification present in dumpsys"
+echo "device clock at check: $(adb shell date | tr -d '\r')"
+adb shell logcat -d -s Khatma:* > shots/logcat-reminder-0703.txt 2>&1
+grep -E "REMINDER_(SCHEDULED|FIRED|POSTED)" shots/logcat-reminder-0703.txt || echo "no reminder in logcat"
+adb shell dumpsys notification --noredact > shots/notification-0703.txt 2>&1
+if grep -q "ورد الختم اليوم" shots/notification-0703.txt; then
+  echo "REMINDER CONFIRMED: notification present"
   adb shell cmd statusbar expand-notifications > /dev/null 2>&1
   sleep 3
-  shot 48-khatma-fired
+  shot 52-khatma-fired-0703
   adb shell cmd statusbar collapse > /dev/null 2>&1
 else
-  echo "REMINDER MISSING: no khatma notification in dumpsys"
+  echo "REMINDER MISSING: no khatma notification"
 fi
-echo "device clock after test: $(adb shell date | tr -d '\r')"
 
 echo "=== INSTALL OVER THE PREVIOUS BUILD ==="
 curl -sSL --retry 3 -o /tmp/prior.apk "https://github.com/mas2026zoom-dotcom/-/releases/download/apk-latest/al-salah-debug.apk" || true
