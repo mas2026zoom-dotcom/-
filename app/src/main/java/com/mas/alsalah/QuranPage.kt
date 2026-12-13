@@ -255,7 +255,8 @@ internal fun fitSizeFor(
     baseSp: Float,
     widthPx: Int,
     heightPx: Int,
-    density: androidx.compose.ui.unit.Density
+    density: androidx.compose.ui.unit.Density,
+    shrink: Boolean = true
 ): Pair<Float, Int> {
     val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
     if (blocks.isNullOrEmpty()) return baseSp to 0
@@ -271,10 +272,13 @@ internal fun fitSizeFor(
         grow -= 0.5f
     }
     if (excess(baseSp) <= 0) return baseSp to excess(baseSp)
-    var shrink = baseSp - 0.5f
-    while (shrink > 13.0f) {
-        if (excess(shrink) <= 0) return shrink to excess(shrink)
-        shrink -= 0.5f
+    // A reader who enlarged the type keeps that size even where the page then
+    // runs past the fold: the page scrolls instead of quietly shrinking back.
+    if (!shrink) return baseSp to excess(baseSp)
+    var shrinkTo = baseSp - 0.5f
+    while (shrinkTo > 13.0f) {
+        if (excess(shrinkTo) <= 0) return shrinkTo to excess(shrinkTo)
+        shrinkTo -= 0.5f
     }
     return 13.0f to excess(13.0f)
 }
@@ -342,14 +346,14 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
  * size, and never so large that the page has to clip.
  */
 @Composable
-private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): Pair<Float, Boolean> {
+private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp, shrink: Boolean): Pair<Float, Boolean> {
     val context = LocalContext.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 6)
-    return remember(page, baseSp, width, height) {
+    return remember(page, baseSp, width, height, shrink) {
         val widthPx = with(density) { width.roundToPx() }
         val heightPx = with(density) { height.roundToPx() }
-        val (size, excess) = fitSizeFor(measurer, context, page, baseSp, widthPx, heightPx, density)
+        val (size, excess) = fitSizeFor(measurer, context, page, baseSp, widthPx, heightPx, density, shrink)
         size to (excess <= 0)
     }
 }
@@ -358,10 +362,11 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): P
 internal fun QuranPageBody(
     page: Int,
     sizeSp: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shrink: Boolean = true
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val (fitted, fits) = rememberPageSize(page, sizeSp, maxWidth, maxHeight)
+        val (fitted, fits) = rememberPageSize(page, sizeSp, maxWidth, maxHeight, shrink)
         PageColumn(page, fitted, fits, Modifier.fillMaxSize())
     }
 }

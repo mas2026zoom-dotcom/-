@@ -157,7 +157,7 @@ internal fun MushafReader(
                 reverseLayout = true,
                 beyondViewportPageCount = 1
             ) { index ->
-                QuranPageBody(index + 1, (base * scale).coerceIn(13f, 40f))
+                QuranPageBody(index + 1, (base * scale).coerceIn(13f, 40f), shrink = scale <= 1.001f)
             }
         }
 
