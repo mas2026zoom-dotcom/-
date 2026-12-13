@@ -255,8 +255,8 @@ internal fun pageExcessPx(
 ): Int {
     val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
     if (blocks.isNullOrEmpty()) return 0
-    val headerPx = with(density) { 40.dp.toPx() }
-    val bismPx = with(density) { 34.dp.toPx() }
+    val headerPx = with(density) { 58.dp.toPx() }
+    val bismPx = with(density) { 40.dp.toPx() }
     val gapPx = with(density) { 12.dp.toPx() }
     val textWidth = widthPx - with(density) { 36.dp.roundToPx() }
     val available = (heightPx * 0.98f - chromePx(density)).toInt()
@@ -274,10 +274,10 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
         val result = run {
         val widthPx = with(density) { width.roundToPx() } - with(density) { 36.dp.roundToPx() }
         val heightPx = with(density) { height.roundToPx() } * 0.98f - chromePx(density)
-        val headerPx = with(density) { 40.dp.toPx() }
-        val bismPx = with(density) { 34.dp.toPx() }
+        val headerPx = with(density) { 58.dp.toPx() }
+        val bismPx = with(density) { 40.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
-        val candidates = intArrayOf(552, 550, 117, 30, 508, 501, 6, 188, 293)
+        val candidates = intArrayOf(552, 550, 117, 30, 508, 501, 6, 188, 293, 591, 604, 592, 589)
         val pages = candidates.toList().mapNotNull { page ->
             val blocks = runCatching { QPageText.blocksFor(context, page) }.getOrNull()
             if (blocks.isNullOrEmpty()) null else blocks
@@ -291,7 +291,7 @@ internal fun rememberPageTypeSize(width: Dp, height: Dp): Float {
             if (fits) { chosen = size; break }
             size -= 1f
         }
-        chosen
+        (chosen - 0.5f).coerceAtLeast(14f)
         }
         mushafSizeCache[key] = result
         result
@@ -315,8 +315,8 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp): P
         if (blocks.isNullOrEmpty()) return@remember baseSp to true
         val widthPx = with(density) { width.roundToPx() } - with(density) { 36.dp.roundToPx() }
         val heightPx = with(density) { height.roundToPx() } * 0.98f - chromePx(density)
-        val headerPx = with(density) { 40.dp.toPx() }
-        val bismPx = with(density) { 34.dp.toPx() }
+        val headerPx = with(density) { 58.dp.toPx() }
+        val bismPx = with(density) { 40.dp.toPx() }
         val gapPx = with(density) { 12.dp.toPx() }
         var size = baseSp * 1.7f
         while (size > baseSp) {

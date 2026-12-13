@@ -133,45 +133,28 @@ sleep 7
 shot 46-khatma-after-restart
 echo "after restart: $(dump; grep -o 'text="الختم [^"]*"' /tmp/u.xml | head -1)"
 
-echo "=== TIMED REMINDER AT THE CHOSEN LOCAL TIME ==="
+echo "=== REMINDER: real alarm at the reader's chosen time ==="
+# The release build is not debuggable, so the plan is made through the UI at its
+# default reminder time (07:00), the device clock is moved to two minutes before
+# it, and the alarm is allowed to fire for real.
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow > /dev/null 2>&1 || true
-DH=$(adb shell date +%H | tr -d '\r')
-DM=$(adb shell date +%M | tr -d '\r')
-TOTAL=$(( 10#$DH * 60 + 10#$DM + 2 ))
-TH=$(printf %02d $(( TOTAL / 60 % 24 )))
-TM=$(printf %02d $(( TOTAL % 60 )))
-TODAY=$(( $(adb shell date +%s | tr -d '\r') / 86400 ))
-echo "device clock: $(adb shell date | tr -d '\r'), chosen reminder: $TH:$TM"
-cat > /tmp/khatma_plan.xml <<XML
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="active" value="true" />
-    <int name="months" value="3" />
-    <long name="start" value="$TODAY" />
-    <long name="end" value="$(( TODAY + 89 ))" />
-    <int name="page" value="45" />
-    <int name="hour" value="$(( 10#$TH ))" />
-    <int name="minute" value="$(( 10#$TM ))" />
-    <boolean name="remind" value="true" />
-    <int name="done_days" value="3" />
-    <int name="streak" value="2" />
-    <int name="best" value="2" />
-</map>
-XML
 adb shell am force-stop $PKG
-adb shell "run-as $PKG sh -c 'cat > shared_prefs/khatma_plan.xml'" < /tmp/khatma_plan.xml
-echo "--- plan on the device ---"
-adb shell run-as $PKG cat shared_prefs/khatma_plan.xml | grep -E "hour|minute|active"
 adb shell logcat -c > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
 sleep 8
-shot 47-khatma-timed-plan
+tap_exact "٣"; sleep 1
+tap_text "ابدأ الخطة"; sleep 3
 adb shell logcat -d -s Khatma:* > shots/logcat-scheduled.txt 2>&1
-echo "--- scheduled ---"; grep REMINDER_SCHEDULED shots/logcat-scheduled.txt || echo "no schedule log"
+echo "--- scheduled by the app ---"; grep REMINDER_SCHEDULED shots/logcat-scheduled.txt || echo "no schedule log"
+adb shell date 121306582026.00 > /dev/null 2>&1
+echo "device clock now: $(adb shell date | tr -d '\r')"
+adb shell logcat -c > /dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1
+sleep 5
 adb shell dumpsys alarm > shots/alarm-dump-timed.txt 2>&1
 grep -A 2 "KhatmaAlarmReceiver" shots/alarm-dump-timed.txt | head -4
-echo "waiting until the chosen time..."
-sleep 150
+echo "waiting for 07:00 on the device clock..."
+sleep 170
 adb shell logcat -d -s Khatma:* > shots/logcat-reminder.txt 2>&1
 grep -E "REMINDER_(SCHEDULED|FIRED|POSTED)" shots/logcat-reminder.txt || echo "no reminder in logcat"
 adb shell dumpsys notification --noredact > shots/notification-after-fire.txt 2>&1
@@ -184,6 +167,7 @@ if grep -q "ورد الختم اليوم" shots/notification-after-fire.txt; the
 else
   echo "REMINDER MISSING: no khatma notification in dumpsys"
 fi
+echo "device clock after test: $(adb shell date | tr -d '\r')"
 
 echo "=== INSTALL OVER THE PREVIOUS BUILD ==="
 curl -sSL --retry 3 -o /tmp/prior.apk "https://github.com/mas2026zoom-dotcom/-/releases/download/apk-latest/al-salah-debug.apk" || true
