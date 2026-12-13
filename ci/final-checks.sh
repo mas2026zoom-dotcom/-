@@ -71,8 +71,12 @@ echo "=== CORPUS CHECK ON THIS VIEWPORT ==="
 adb shell am force-stop $PKG > /dev/null 2>&1
 adb shell logcat -c > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es open mushaf:1 --es checkLayout 1 > /dev/null 2>&1
-sleep 25
-adb shell logcat -d -s QuranLayout:* > shots/layout-check.txt 2>&1
+# The check walks all 604 pages; on a slow emulator it needs longer than a fixed sleep.
+for i in $(seq 1 30); do
+  sleep 5
+  adb shell logcat -d -s QuranLayout:* > shots/layout-check.txt 2>&1
+  grep -q LAYOUT_CHECK shots/layout-check.txt && break
+done
 cat shots/layout-check.txt
 grep -q "LAYOUT_CHECK" shots/layout-check.txt && echo "corpus check ran" || echo "corpus check did not run"
 
@@ -175,31 +179,41 @@ adb shell logcat -c > /dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es open khatma > /dev/null 2>&1
 sleep 8
 # The plan made above is live, so the reader's own control changes its time.
-tap_on_screen "تغيير الوقت"; sleep 3
-dump; cp /tmp/u.xml shots/dialog-time-1.xml
-echo "--- time dialog ids ---"; grep -o 'resource-id="[^"]*"' /tmp/u.xml | sort -u | tr '\n' ' '; echo
-echo "--- time dialog texts ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,12p | tr '\n' ' '; echo
-# The dialog's own hour and minute fields are editable in place: tapping one
-# focuses it and typing sets the time, with no mode switch to lose the ids.
-bash ci/tap-id.sh hours || bash ci/tap-id.sh input_hour || echo "hours field not found"
-sleep 1
-adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
-adb shell input text "07"; sleep 1
-bash ci/tap-id.sh minutes || bash ci/tap-id.sh input_minute || echo "minutes field not found"
-sleep 1
-adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
-adb shell input text "03"; sleep 1
-dump; cp /tmp/u.xml shots/dialog-time-3.xml
-echo "--- typed time in the dialog ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,12p | tr '\n' ' '; echo
-DIALOG_TEXT=$(grep -o 'text="[^"]*"' /tmp/u.xml | tr '\n' ' ')
-case "$DIALOG_TEXT" in *"٠٧"*) echo "DIALOG_HAS_TYPED_HOUR";; *) echo "DIALOG_MISSING_TYPED_HOUR";; esac
-bash ci/tap-id.sh am_label || true; sleep 1
-bash ci/tap-id.sh button1 || tap_text "حسنًا" || tap_text "OK" || echo "no OK button"
-sleep 3
+# Set the time through the dialog, verify it on the plan card, and retry the whole
+# dialog when the typed digits did not land: the platform picker swaps its field
+# ids when it switches between the clock face and text entry.
+set_picked_time() {
+  for attempt in 1 2 3; do
+    tap_on_screen "تغيير الوقت" || return 1
+    sleep 3
+    dump; cp /tmp/u.xml "shots/dialog-time-$attempt.xml"
+    echo "--- dialog ids (attempt $attempt) ---"; grep -o 'resource-id="[^"]*"' /tmp/u.xml | sort -u | tr '\n' ' '; echo
+    bash ci/tap-id.sh toggle_mode > /dev/null 2>&1 || true; sleep 2
+    bash ci/tap-id.sh input_hour || bash ci/tap-id.sh hours || echo "hour field not found"
+    sleep 1
+    adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
+    adb shell input text "07"; sleep 1
+    bash ci/tap-id.sh input_minute || bash ci/tap-id.sh minutes || echo "minute field not found"
+    sleep 1
+    adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
+    adb shell input text "03"; sleep 1
+    dump; echo "--- dialog after typing (attempt $attempt) ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,12p | tr '\n' ' '; echo
+    bash ci/tap-id.sh am_label > /dev/null 2>&1 || true; sleep 1
+    bash ci/tap-id.sh button1 || tap_text "حسنًا" || echo "no OK button"
+    sleep 3
+    shot "49-khatma-time-0703-attempt$attempt"
+    dump; echo "--- reminder card after the change ---"; grep -o 'text="[^"]*"' /tmp/u.xml | grep -E 'في |التذكير' | head -4
+    if grep -q 'text="في ٧:٠٣' /tmp/u.xml || grep -q 'text="في ٠٧:٠٣' /tmp/u.xml; then
+      echo "CARD_SHOWS_PICKED_TIME 07:03 (attempt $attempt)"
+      return 0
+    fi
+    echo "CARD_SHOWS_WRONG_TIME (attempt $attempt)"
+  done
+  echo "COULD_NOT_SET_THE_PICKED_TIME"
+  return 1
+}
+set_picked_time
 shot 49-khatma-time-0703
-dump; echo "--- reminder card after the change ---"; grep -o 'text="[^"]*"' /tmp/u.xml | grep -E 'في |التذكير' | head -4
-CARD=$(grep -o 'text="في [^"]*"' /tmp/u.xml | head -1)
-case "$CARD" in *"٧:٠٣"*) echo "CARD_SHOWS_PICKED_TIME";; *) echo "CARD_SHOWS_WRONG_TIME";; esac
 echo "PICKED_TIME 07:03 set through the dialog"
 adb shell logcat -d -s Khatma:* > shots/logcat-scheduled-0703.txt 2>&1
 echo "--- scheduled from the picked time ---"; grep REMINDER_SCHEDULED shots/logcat-scheduled-0703.txt | tail -2
