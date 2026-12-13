@@ -165,6 +165,10 @@ PY
 
 echo "=== REMINDER AT A USER-CHOSEN TIME 07:03 (Africa/Cairo) ==="
 adb shell setprop persist.sys.timezone Africa/Cairo > /dev/null 2>&1
+# The app asks for "Alarms & reminders" (SCHEDULE_EXACT_ALARM); this grants what the
+# reader would grant in Settings, so the reminder can be exact instead of windowed.
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow > /dev/null 2>&1
+echo "exact alarm appop: $(adb shell appops get $PKG SCHEDULE_EXACT_ALARM | tr -d '\r')"
 echo "device zone: $(adb shell getprop persist.sys.timezone | tr -d '\r'), clock: $(adb shell date | tr -d '\r')"
 adb shell am force-stop $PKG
 adb shell logcat -c > /dev/null 2>&1
@@ -175,20 +179,20 @@ tap_on_screen "تغيير الوقت"; sleep 3
 dump; cp /tmp/u.xml shots/dialog-time-1.xml
 echo "--- time dialog ids ---"; grep -o 'resource-id="[^"]*"' /tmp/u.xml | sort -u | tr '\n' ' '; echo
 echo "--- time dialog texts ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,12p | tr '\n' ' '; echo
-bash ci/tap-id.sh clock_switch || bash ci/tap-id.sh "text input" || echo "clock switch not found"
+bash ci/tap-id.sh toggle_mode || bash ci/tap-id.sh "text input" || echo "mode toggle not found"
 sleep 2; dump; cp /tmp/u.xml shots/dialog-time-2.xml
 echo "--- text-entry ids ---"; grep -o 'resource-id="[^"]*"' /tmp/u.xml | sort -u | tr '\n' ' '; echo
-bash ci/tap-id.sh hour || echo "hour field not found"
+bash ci/tap-id.sh hours || echo "hours field not found"
 sleep 1
 adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
 adb shell input text "07"; sleep 1
-bash ci/tap-id.sh minute || echo "minute field not found"
+bash ci/tap-id.sh minutes || echo "minutes field not found"
 sleep 1
 adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent 67; adb shell input keyevent 67
 adb shell input text "03"; sleep 1
 dump; cp /tmp/u.xml shots/dialog-time-3.xml
 echo "--- typed time in the dialog ---"; grep -o 'text="[^"]*"' /tmp/u.xml | sed -n 1,12p | tr '\n' ' '; echo
-bash ci/tap-id.sh amLabel || true; sleep 1
+bash ci/tap-id.sh am_label || true; sleep 1
 bash ci/tap-id.sh button1 || tap_text "حسنًا" || tap_text "OK" || echo "no OK button"
 sleep 3
 shot 49-khatma-time-0703
@@ -222,7 +226,7 @@ adb shell dumpsys notification --noredact > shots/notification-0702.txt 2>&1
 if grep -q "ورد الختم اليوم" shots/notification-0702.txt; then echo "EARLY_FIRE notification already there at 07:02"; else echo "NO_EARLY_FIRE no khatma notification at 07:02"; fi
 adb shell dumpsys alarm > shots/alarm-dump-0702.txt 2>&1
 echo "--- pending khatma alarm at 07:02 ---"; grep -A 2 "KhatmaAlarmReceiver" shots/alarm-dump-0702.txt | head -4
-sleep 110
+sleep 240
 echo "device clock at check: $(adb shell date | tr -d '\r')"
 adb shell logcat -d -s Khatma:* > shots/logcat-reminder-0703.txt 2>&1
 grep -E "REMINDER_(SCHEDULED|FIRED|POSTED)" shots/logcat-reminder-0703.txt || echo "no reminder in logcat"
@@ -242,6 +246,8 @@ if grep -q "ورد الختم اليوم" shots/notification-0703.txt; then
 else
   echo "REMINDER MISSING: no khatma notification"
 fi
+adb shell dumpsys alarm > shots/alarm-dump-after-0703.txt 2>&1
+echo "--- khatma alarm after 07:03 ---"; grep -A 2 "KhatmaAlarmReceiver" shots/alarm-dump-after-0703.txt | head -4 || echo "no pending khatma alarm"
 
 echo "=== INSTALL OVER THE PREVIOUS BUILD ==="
 curl -sSL --retry 3 -o /tmp/prior.apk "https://github.com/mas2026zoom-dotcom/-/releases/download/apk-latest/al-salah-debug.apk" || true
