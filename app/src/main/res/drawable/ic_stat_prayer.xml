@@ -1,7 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icon: a mosque with its crescent, readable at 24dp.
+     Notification icons are drawn as a single ink colour, so the shape has to
+     carry the meaning on its own. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M3,19h18v2H3zM5,17V9h2v8zM17,17V9h2v8zM8,17V10c0,-3.3 2.7,-6 4,-6s4,2.7 4,6v7zM11,17v-4c0,-1.7 2,-1.7 2,0v4zM11.4,3.3L12,1l0.6,2.3z"/>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M2,19.6h20v1.8H2zM3.4,19.6V11.2l1.15,-1.9 1.15,1.9V19.6zM18.3,19.6V11.2l1.15,-1.9 1.15,1.9V19.6zM7.2,19.6V15.4a4.8,4.8 0 0 1 9.6,0V19.6zM10.9,19.6v-2.4a1.1,1.1 0 0 1 2.2,0V19.6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,3.2a3.1,3.1 0 1 0 2.4,5.1A3.6,3.6 0 0 1 12,3.2z" />
 </vector>

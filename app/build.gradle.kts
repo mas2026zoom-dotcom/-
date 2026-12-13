@@ -1,14 +1,6 @@
-import java.util.Base64
-import java.io.ByteArrayInputStream
 import java.io.File
-import java.awt.AlphaComposite
-import java.awt.Color
-import java.awt.RenderingHints
-import java.awt.image.BufferedImage
-import javax.imageio.ImageIO
 import java.net.URL
 import java.security.MessageDigest
-import java.util.zip.ZipInputStream
 
 plugins {
     id("com.android.application")
@@ -24,8 +16,8 @@ android {
         applicationId = "com.mas.alsalah"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "3.2.0"
+        versionCode = 14
+        versionName = "3.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -93,69 +85,9 @@ dependencies {
 
 
 
-// The launcher icon is the artwork the owner chose: one image, kept whole.
-// Legacy icons use it full bleed; the adaptive icon puts the same image on the
-// background layer, so a launcher mask crops the frame and never the lettering.
-val generateAlSalahLauncherIcons by tasks.registering {
-    val artAsset = layout.projectDirectory.file("src/main/icon/app_icon.png.b64")
-    inputs.file(artAsset)
-    outputs.dir(layout.projectDirectory.dir("src/main/res/mipmap-xxxhdpi"))
-    outputs.dir(layout.projectDirectory.dir("src/main/res/drawable-nodpi"))
-    doLast {
-        fun decode(file: File): BufferedImage {
-            val encoded = file.readText().filterNot { it.isWhitespace() }
-            val bytes = Base64.getDecoder().decode(encoded)
-            return ImageIO.read(ByteArrayInputStream(bytes))
-                ?: error("launcher artwork asset is not a valid image: " + file.name)
-        }
-
-        fun scaled(source: BufferedImage, size: Int): BufferedImage {
-            val out = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
-            val graphics = out.createGraphics()
-            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
-            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            graphics.drawImage(source, 0, 0, size, size, null)
-            graphics.dispose()
-            return out
-        }
-
-        fun circular(source: BufferedImage): BufferedImage {
-            val size = source.width
-            val out = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
-            val graphics = out.createGraphics()
-            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            graphics.drawImage(source, 0, 0, null)
-            graphics.composite = AlphaComposite.getInstance(AlphaComposite.DST_IN)
-            graphics.fillOval(0, 0, size, size)
-            graphics.dispose()
-            return out
-        }
-
-        val art = decode(artAsset.asFile)
-        val densities = mapOf(
-            "mipmap-mdpi" to 48,
-            "mipmap-hdpi" to 72,
-            "mipmap-xhdpi" to 96,
-            "mipmap-xxhdpi" to 144,
-            "mipmap-xxxhdpi" to 192
-        )
-        densities.forEach { (folder, size) ->
-            val dir = layout.projectDirectory.dir("src/main/res/$folder").asFile
-            dir.mkdirs()
-            val square = scaled(art, size)
-            ImageIO.write(square, "png", File(dir, "ic_launcher.png"))
-            ImageIO.write(circular(square), "png", File(dir, "ic_launcher_round.png"))
-        }
-
-        val adaptiveDir = layout.projectDirectory.dir("src/main/res/drawable-nodpi").asFile
-        adaptiveDir.mkdirs()
-        // Adaptive background is the full artwork at 108dp x 432px; the mask crops it.
-        ImageIO.write(scaled(art, 432), "png", File(adaptiveDir, "ic_launcher_background.png"))
-        // Notification large icon and the in-app splash mark.
-        ImageIO.write(scaled(art, 384), "png", File(adaptiveDir, "ic_launcher_art.png"))
-        ImageIO.write(scaled(art, 384), "png", File(adaptiveDir, "logo_full.png"))
-    }
-}
+// Launcher resources (adaptive layers, legacy icons) are built from the owner's
+// artwork by ci/make_icons.py and committed under src/main/res, so the shipped
+// icon is exactly what was reviewed. Nothing regenerates them at build time.
 
 // Restore the verified bundled Adhan recording used by the prayer-time playback service.
 val downloadVerifiedAdhan by tasks.registering {
@@ -200,5 +132,5 @@ val fetchQuranAssets by tasks.registering {
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(generateAlSalahLauncherIcons, downloadVerifiedAdhan, fetchQuranAssets)
+    dependsOn(downloadVerifiedAdhan, fetchQuranAssets)
 }
