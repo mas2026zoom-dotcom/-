@@ -41,24 +41,22 @@ else
   adb install -r apk/app-debug.apk || exit 1
 fi
 
-# Page-turn cost: how much page-fitting work a run of page turns does, and on
-# which thread. The CI emulator draws in software, so frame timings say nothing
-# there; the work itself does.
-mushaf_fit() {
-  local tag=$1; shift
+# Page-turn smoothness: how many frames the mushaf drops while turning pages.
+mushaf_jank() {
+  local tag=$1
   adb shell am force-stop $PKG
-  adb logcat -c > /dev/null 2>&1
-  adb shell am start -S -n $PKG/.MainActivity --es open mushaf:2 "$@" > /dev/null 2>&1
+  adb shell am start -S -n $PKG/.MainActivity --es open mushaf:2 > /dev/null 2>&1
   sleep 14
+  adb shell dumpsys gfxinfo $PKG reset > /dev/null
   for i in $(seq 1 20); do adb shell input swipe 950 1250 150 1250 150; sleep 0.7; done
   sleep 2
-  adb logcat -d -s QPageFit:I | grep PAGE_FIT > "shots/fit-$tag.txt" || true
-  echo "== FIT $tag =="
-  awk '{p=0;m=0;t="";for(i=1;i<=NF;i++){split($i,kv,"=");if(kv[1]=="passes")p=kv[2];if(kv[1]=="ms")m=kv[2];if(kv[1]=="thread")t=kv[2]}n++;s+=m;if(m>mx)mx=m;if(t=="main")mt++;ap+=p}END{printf "fits=%d avg_passes=%.1f avg_ms=%.1f max_ms=%d fits_on_main_thread=%d\n",n,(n?ap/n:0),(n?s/n:0),mx,mt}' "shots/fit-$tag.txt"
+  adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" > "shots/jank-$tag.txt"
+  echo "== JANK $tag =="
+  cat "shots/jank-$tag.txt"
 }
-mushaf_fit old --ez fitSync true
+mushaf_jank baseline
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
-mushaf_fit new
+mushaf_jank fixed
 adb shell cmd uimode night yes || true
 adb emu geo fix 29.9187 31.2001 || true
 shot() { adb exec-out screencap -p > "shots/$1.png"; }

@@ -69,10 +69,6 @@ internal fun MushafReader(
     val today = remember { java.time.LocalDate.now() }
 
     val scope = rememberCoroutineScope()
-    remember {
-        QPageFit.syncMode = (context as? android.app.Activity)?.intent?.getBooleanExtra("fitSync", false) == true
-        true
-    }
     val pager = rememberPagerState(
         initialPage = (startPage - 1).coerceIn(0, QPage.PAGES - 1),
         pageCount = { QPage.PAGES }

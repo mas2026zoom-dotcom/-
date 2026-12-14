@@ -62,8 +62,6 @@ internal val AmiriQuran = FontFamily(Font(R.font.amiri_quran))
 
 /** Fitted type size per page and viewport, so a page is measured once. */
 internal object QPageFit {
-    /** Test switch: run the old synchronous path so both can be measured. */
-    @Volatile var syncMode: Boolean = false
     private val memo = android.util.LruCache<String, Pair<Float, Boolean>>(96)
     fun get(key: String): Pair<Float, Boolean>? = memo.get(key)
     fun put(key: String, value: Pair<Float, Boolean>) { memo.put(key, value) }
@@ -305,31 +303,21 @@ internal fun fitSizeFor(
     // be bisected instead of walked down in half-point steps. The old walk ran
     // up to ~30 full-page measurements on the main thread for every page that
     // scrolled into view, which is what made a page turn stutter.
-    var passes = 0
-    fun excess(size: Float): Int { passes++; return blocksHeight(measurer, blocks, size, textWidth, headerPx, bismPx, gapPx) - available }
-    val startedNs = System.nanoTime()
-    fun report(result: Pair<Float, Int>): Pair<Float, Int> {
-        android.util.Log.i(
-            "QPageFit",
-            "PAGE_FIT page=" + page + " passes=" + passes + " ms=" + ((System.nanoTime() - startedNs) / 1_000_000L) +
-                " sync=" + QPageFit.syncMode + " thread=" + Thread.currentThread().name
-        )
-        return result
-    }
+    fun excess(size: Float) = blocksHeight(measurer, blocks, size, textWidth, headerPx, bismPx, gapPx) - available
     val hi = baseSp * 1.7f
-    if (excess(hi) <= 0) return report(hi to excess(hi))
-    if (excess(13.0f) > 0) return report(13.0f to excess(13.0f))
+    if (excess(hi) <= 0f) return hi to excess(hi)
+    if (excess(13.0f) > 0f) return 13.0f to excess(13.0f)
     var lo = 13.0f
     var up = hi
     var best = 13.0f
     repeat(9) {
         val mid = (lo + up) / 2f
-        if (excess(mid) <= 0) { best = mid; lo = mid } else up = mid
+        if (excess(mid) <= 0f) { best = mid; lo = mid } else up = mid
     }
     // A reader who enlarged the type keeps that size even where the page then
     // runs past the fold: the page scrolls instead of quietly shrinking back.
-    if (!shrink && best < baseSp) return report(baseSp to excess(baseSp))
-    return report(best to excess(best))
+    if (!shrink && best < baseSp) return baseSp to excess(baseSp)
+    return best to excess(best)
 }
 
 /** Excess height of a page at a given size: 0 means the page fits as it is. */
@@ -433,15 +421,7 @@ internal fun QuranPageBody(
         // already visited, or one that was prewarmed, is in the cache and this
         // costs nothing at all; a cold page draws at the base size for a frame
         // or two instead of stalling the swipe.
-        var fit by remember(key) {
-            mutableStateOf(if (QPageFit.syncMode) QPageFit.get(key) ?: run {
-                val cachedMeasurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 8)
-                val (size, excess) = fitSizeFor(cachedMeasurer, context, page, sizeSp, widthPx, heightPx, density, shrink)
-                val value = size to (excess <= 0)
-                QPageFit.put(key, value)
-                value
-            } else QPageFit.get(key))
-        }
+        var fit by remember(key) { mutableStateOf(QPageFit.get(key)) }
         LaunchedEffect(key) {
             if (fit == null) {
                 fit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
