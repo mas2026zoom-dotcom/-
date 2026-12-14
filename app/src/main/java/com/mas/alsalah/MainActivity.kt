@@ -118,6 +118,8 @@ private val HeritageCream = Color(0xFFDCEBFF)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        Perf.enabled = intent?.getStringExtra("perf") == "1"
+        Perf.mark("launch")
         super.onCreate(savedInstanceState)
         val initialThemeMode = runCatching {
             runBlocking(Dispatchers.IO) { SettingsRepository(this@MainActivity).settings.first().themeMode }
@@ -215,7 +217,7 @@ private val duas = listOf(
     var city by remember(settings.city) { mutableStateOf(settings.city) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
     val openPage: (String) -> Unit = { destination ->
-        if (destination != page) { pageStack.add(page); page = destination }
+        if (destination != page) { pageStack.add(page); Perf.mark("nav"); page = destination }
     }
     val goBack: () -> Unit = {
         if (pageStack.isNotEmpty()) page = pageStack.removeAt(pageStack.lastIndex)
@@ -223,7 +225,7 @@ private val duas = listOf(
         else if (tab != Tab.HOME) { tabStack.add(tab); tab = Tab.HOME }
     }
     val selectTab: (Tab) -> Unit = { destination ->
-        if (destination != tab) { tabStack.add(tab); tab = destination; pageStack.clear(); page = "" }
+        if (destination != tab) { tabStack.add(tab); Perf.mark("nav"); tab = destination; pageStack.clear(); page = "" }
     }
     BackHandler(enabled = pageStack.isNotEmpty() || page.isNotEmpty() || tabStack.isNotEmpty() || tab != Tab.HOME) { goBack() }
     val zone = remember { ZoneId.systemDefault() }
@@ -232,6 +234,16 @@ private val duas = listOf(
         while (true) { appNow = ZonedDateTime.now(zone); delay(60_000) }
     }
     val today = appNow.toLocalDate()
+    if (Perf.enabled) {
+        val perfDest = androidx.compose.runtime.rememberUpdatedState("tab=" + tab.name + "|page=" + page)
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(10_000)
+                Perf.dump("window10s|" + perfDest.value)
+                Perf.resetCounts()
+            }
+        }
+    }
     LaunchedEffect(settings.latitude, settings.longitude, settings.calculationMethod, today, zone.id) {
         viewModel.cachePrayerTimes(settings)
     }
@@ -400,6 +412,9 @@ private val duas = listOf(
             var splash by remember { mutableStateOf(true) }
             LaunchedEffect(Unit) { delay(900); splash = false }
             val splashAlpha by animateFloatAsState(if (splash) 1f else 0f, tween(450), label = "splash")
+            LaunchedEffect(splashAlpha) {
+                if (splashAlpha <= 0.01f) Perf.since("launch", "splash_gone")
+            }
             if (splashAlpha > 0.01f) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = splashAlpha }.background(if (isDark) Nur.Ink else Nur.Paper),
                     contentAlignment = Alignment.Center) {
@@ -475,6 +490,7 @@ private fun prayerIcon(name: String) = when (name) {
     latitude: Double?, longitude: Double?, method: PrayerMethod, zone: ZoneId,
     use24Hour: Boolean, showSunrise: Boolean
 ) {
+    PerfRecompose("HomePage"); PerfFirstFrame("HOME")
     var now by remember { mutableStateOf(ZonedDateTime.now(zone)) }
     LaunchedEffect(zone) {
         while (true) {
@@ -618,6 +634,7 @@ private fun prayerIcon(name: String) = when (name) {
     prayers: PrayerCalculation?, locate: () -> Unit, use24Hour: Boolean, showSunrise: Boolean,
     latitude: Double?, longitude: Double?, method: PrayerMethod, zone: ZoneId, hijriOffset: Int
 ) {
+    PerfRecompose("PrayerPage"); PerfFirstFrame("PRAYER")
     var monthStart by remember { mutableStateOf(HijrahDate.now().plus(hijriOffset.toLong(), ChronoUnit.DAYS).with(ChronoField.DAY_OF_MONTH, 1)) }
     val monthDays = remember(monthStart, latitude, longitude, method, zone, showSunrise) {
         (1..monthStart.lengthOfMonth()).map { day ->
@@ -815,6 +832,7 @@ private fun arabicDigits(value: String): String {
 }
 
 @Composable private fun AdhkarPage(savedCategory: String, savedIndex: Int, savedCount: Int, save: (String, Int, Int) -> Unit) {
+    PerfRecompose("AdhkarPage"); PerfFirstFrame("ADHKAR")
     var category by remember(savedCategory) { mutableStateOf(savedCategory) }
     var index by remember(savedCategory, savedIndex) { mutableIntStateOf(savedIndex) }
     var count by remember(savedCategory, savedIndex, savedCount) { mutableIntStateOf(savedCount) }
@@ -936,6 +954,7 @@ private fun arabicDigits(value: String): String {
 }
 
 @Composable private fun MorePage(open: (String) -> Unit) {
+    PerfRecompose("MorePage"); PerfFirstFrame("MORE")
     val t = nur
     val entries = listOf(
         Triple("القرآن الكريم", "المصحف الشريف بدون إنترنت", Icons.Outlined.MenuBook) to "quran",
@@ -971,6 +990,7 @@ private fun arabicDigits(value: String): String {
 }
 
 @Composable private fun QiblaPage(bearing: Float?, declination: Float) {
+    PerfRecompose("QiblaPage"); PerfFirstFrame("QIBLA")
     val context = LocalContext.current
     var azimuth by remember { mutableFloatStateOf(Float.NaN) }
     DisposableEffect(context) {
@@ -1598,6 +1618,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
 
 @Composable
 private fun TasbeehPage(initialCount: Int, target: Int, save: (Int, Int) -> Unit, back: () -> Unit) {
+    PerfRecompose("TasbeehPage"); PerfFirstFrame("TASBEEH")
     val adhkar = listOf(
         "سُبْحَانَ اللَّهِ" to 33, "الْحَمْدُ لِلَّهِ" to 33, "اللَّهُ أَكْبَرُ" to 34,
         "لَا إِلَهَ إِلَّا اللَّهُ" to 100, "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ" to 100,

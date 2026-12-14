@@ -62,6 +62,7 @@ internal fun MushafReader(
     onOpenImagePages: (Int) -> Unit
 ) {
     val context = LocalContext.current
+    PerfRecompose("MushafReader"); PerfFirstFrame("MUSHAF")
     val prefs = remember { context.getSharedPreferences("quran", Context.MODE_PRIVATE) }
     var bookmarks by remember { mutableStateOf(readPageBookmarks(prefs)) }
     var scale by remember { mutableStateOf(prefs.getFloat("text_scale", 1f).coerceIn(0.85f, 1.3f)) }
@@ -80,6 +81,14 @@ internal fun MushafReader(
     val juz = data?.juzOf(page)
 
     LaunchedEffect(page) { prefs.edit().putInt("last_page", page).apply() }
+    if (Perf.enabled) {
+        LaunchedEffect(pager) {
+            androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { idx ->
+                Perf.mark("turn")
+                android.util.Log.i(Perf.TAG, "turn_begin|page=" + (idx + 1))
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(QPage.Paper)) {
         Row(
