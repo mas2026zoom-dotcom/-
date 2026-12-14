@@ -1,0 +1,45 @@
+name: Icon install-over proof
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  over:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch 3.2.1 and 3.2.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk shots
+          gh release download v3.2.1 --pattern "*.apk" --dir apk --clobber
+          gh release download apk-latest --pattern "*.apk" --dir apknew --clobber
+          ls -l apk apknew
+          sha256sum apk/*.apk apknew/*.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash ci/icon-over.sh
+      - name: Attach screenshots to apk-latest
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l shots || true
+          for f in shots/*.png; do
+            [ -f "$f" ] || continue
+            for try in 1 2 3; do
+              gh release upload apk-latest "$f" --clobber && break
+              echo "retry $try $f"; sleep 5
+            done
+          done
