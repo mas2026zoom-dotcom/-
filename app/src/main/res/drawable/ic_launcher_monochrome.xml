@@ -1,23 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13+ themed icon: the same mosque and crescent as the notification
-     icon, kept inside the 66dp safe zone of the 108dp canvas. -->
+<!-- Android 13+ themed icon: خاتم النور reduced to one colour - the medallion
+     ring with the mosque and its crescent, kept inside the 66dp safe zone of
+     the 108dp canvas. The lantern is left out: at 24dp it would be a dot. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="2.75"
-        android:scaleY="2.75"
+        android:scaleX="0.66"
+        android:scaleY="0.66"
         android:translateX="21"
         android:translateY="21">
         <path
             android:fillColor="#FFFFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M2,19.6h20v1.8H2zM3.4,19.6V11.2l1.15,-1.9 1.15,1.9V19.6zM18.3,19.6V11.2l1.15,-1.9 1.15,1.9V19.6zM7.2,19.6V15.4a4.8,4.8 0 0 1 9.6,0V19.6zM10.9,19.6v-2.4a1.1,1.1 0 0 1 2.2,0V19.6z" />
+            android:pathData="M50,4 A46,46 0 1,0 50,96 A46,46 0 1,0 50,4 Z M50,12 A38,38 0 1,1 50,88 A38,38 0 1,1 50,12 Z" />
         <path
             android:fillColor="#FFFFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M12,3.2a3.1,3.1 0 1 0 2.4,5.1A3.6,3.6 0 0 1 12,3.2z" />
+            android:pathData="M29,70 H71 V74 H29 Z M35,70 A15,15 0 0,1 65,70 Z M32.8,70 V52 H35.9 V70 Z M64.1,70 V52 H67.2 V70 Z M32.8,52 L34.35,48.6 L35.9,52 Z M64.1,52 L65.65,48.6 L67.2,52 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M 49.76,54.60 A 8.60,8.60 0 1,1 55.80,39.65 A 8.14,8.14 0 0,0 49.76,54.60 Z" />
     </group>
 </vector>
