@@ -60,6 +60,15 @@ import androidx.compose.ui.unit.sp
 
 internal val AmiriQuran = FontFamily(Font(R.font.amiri_quran))
 
+/** Fitted type size per page and viewport, so a page is measured once. */
+internal object QPageFit {
+    private val memo = android.util.LruCache<String, Pair<Float, Boolean>>(96)
+    fun get(key: String): Pair<Float, Boolean>? = memo.get(key)
+    fun put(key: String, value: Pair<Float, Boolean>) { memo.put(key, value) }
+    fun keyOf(page: Int, baseSp: Float, widthPx: Int, heightPx: Int, shrink: Boolean): String =
+        page.toString() + "|" + baseSp + "|" + widthPx + "|" + heightPx + "|" + shrink
+}
+
 internal object QPage {
     val Paper = Color(0xFFF5F2EA)
     val PaperEdge = Color(0xFFEDE7D8)
@@ -265,22 +274,25 @@ internal fun fitSizeFor(
     val gapPx = with(density) { 12.dp.toPx() }
     val textWidth = widthPx - with(density) { 36.dp.roundToPx() }
     val available = (heightPx * 0.98f - chromePx(density)).toInt()
+    // Page height grows with type size, so the largest size that still fits can
+    // be bisected instead of walked down in half-point steps. The old walk ran
+    // up to ~30 full-page measurements on the main thread for every page that
+    // scrolled into view, which is what made a page turn stutter.
     fun excess(size: Float) = blocksHeight(measurer, blocks, size, textWidth, headerPx, bismPx, gapPx) - available
-    var grow = baseSp * 1.7f
-    while (grow > baseSp) {
-        if (excess(grow) <= 0) return grow to excess(grow)
-        grow -= 0.5f
+    val hi = baseSp * 1.7f
+    if (excess(hi) <= 0f) return hi to excess(hi)
+    if (excess(13.0f) > 0f) return 13.0f to excess(13.0f)
+    var lo = 13.0f
+    var up = hi
+    var best = 13.0f
+    repeat(9) {
+        val mid = (lo + up) / 2f
+        if (excess(mid) <= 0f) { best = mid; lo = mid } else up = mid
     }
-    if (excess(baseSp) <= 0) return baseSp to excess(baseSp)
     // A reader who enlarged the type keeps that size even where the page then
     // runs past the fold: the page scrolls instead of quietly shrinking back.
-    if (!shrink) return baseSp to excess(baseSp)
-    var shrinkTo = baseSp - 0.5f
-    while (shrinkTo > 13.0f) {
-        if (excess(shrinkTo) <= 0) return shrinkTo to excess(shrinkTo)
-        shrinkTo -= 0.5f
-    }
-    return 13.0f to excess(13.0f)
+    if (!shrink && best < baseSp) return baseSp to excess(baseSp)
+    return best to excess(best)
 }
 
 /** Excess height of a page at a given size: 0 means the page fits as it is. */
@@ -353,8 +365,15 @@ private fun rememberPageSize(page: Int, baseSp: Float, width: Dp, height: Dp, sh
     return remember(page, baseSp, width, height, shrink) {
         val widthPx = with(density) { width.roundToPx() }
         val heightPx = with(density) { height.roundToPx() }
-        val (size, excess) = fitSizeFor(measurer, context, page, baseSp, widthPx, heightPx, density, shrink)
-        size to (excess <= 0)
+        val key = page.toString() + "|" + baseSp + "|" + widthPx + "|" + heightPx + "|" + shrink
+        // Every page keeps its fitted size, so turning back, or turning to a
+        // page the reader prewarmed, costs nothing at all.
+        QPageFit.get(key) ?: run {
+            val (size, excess) = fitSizeFor(measurer, context, page, baseSp, widthPx, heightPx, density, shrink)
+            val value = size to (excess <= 0)
+            QPageFit.put(key, value)
+            value
+        }
     }
 }
 
