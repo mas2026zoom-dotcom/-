@@ -86,12 +86,10 @@ internal object QPageFit {
     ): Pair<Float, Boolean> {
         val key = keyOf(page, baseSp, widthPx, heightPx, shrink)
         get(key)?.let { return it }
-        val startedAt = System.nanoTime()
         val measurer = androidx.compose.ui.text.TextMeasurer(resolver, density, layoutDirection, 8)
         val (size, excess) = fitSizeFor(measurer, context, page, baseSp, widthPx, heightPx, density, shrink)
         val value = size to (excess <= 0)
         put(key, value)
-        Perf.span("quran_fit_compute|page=" + page, System.nanoTime() - startedAt)
         return value
     }
 }
@@ -153,11 +151,8 @@ internal object QPageText {
     @Synchronized
     fun blocksFor(context: Context, page: Int): List<QBlock> {
         cache[page]?.let { return it }
-        val startedAt = System.nanoTime()
         val data = runCatching { QuranRepo.data(context) }.getOrNull() ?: return emptyList()
-        val indexStartedAt = System.nanoTime()
         val map = index(context)
-        Perf.span("quran_index_build|page=" + page, System.nanoTime() - indexStartedAt)
         val ordered = ArrayList<QuranVerse>(24)
         for ((surah, ayah) in data.versesOfPage(page)) {
             map[surah * 1000 + ayah]?.let { ordered.add(it) }
@@ -193,7 +188,6 @@ internal object QPageText {
             )
         }
         cache[page] = blocks
-        Perf.span("blocks_for|page=" + page, System.nanoTime() - startedAt)
         return blocks
     }
 }
@@ -440,11 +434,6 @@ internal fun QuranPageBody(
         // costs nothing at all; a cold page draws at the base size for a frame
         // or two instead of stalling the swipe.
         var fit by remember(key) { mutableStateOf(QPageFit.get(key)) }
-        if (Perf.enabled) android.util.Log.i(Perf.TAG, "fit_cache|page=" + page + "|" + if (fit != null) "hit" else "miss")
-        if (Perf.enabled) LaunchedEffect(page) {
-            androidx.compose.runtime.withFrameNanos { }
-            Perf.since("turn", "mushaf_page_ready|page=" + page)
-        }
         LaunchedEffect(key) {
             if (fit == null) {
                 fit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {

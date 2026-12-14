@@ -89,21 +89,21 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash ci/perf.sh
-      - name: Publish perf report
+          script: bash ci/screens.sh
+      - name: Publish screenshots
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls perf || true
-          gh release delete perf-fix-latest --yes --cleanup-tag || true
+          ls shots || true
+          gh release delete screens-latest --yes --cleanup-tag || true
           sleep 5
-          gh release create perf-fix-latest --title "Perf fix" --notes "perf fix" --target "$GITHUB_SHA" || true
-          for f in perf/*; do
+          gh release create screens-latest --title "Screens" --notes "screens" --target "$GITHUB_SHA" || true
+          for f in shots/*; do
             for try in 1 2 3; do
-              gh release upload perf-fix-latest "$f" --clobber && break
+              gh release upload screens-latest "$f" --clobber && break
               echo "upload retry $try for $f"
               sleep 5
             done
           done
-          gh release view perf-fix-latest --json assets -q '.assets[].name' || true
+          gh release view screens-latest --json assets -q '.assets[].name' || true

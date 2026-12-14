@@ -191,7 +191,6 @@ internal object QuranRepo {
         cachedVerses?.let { return it }
         synchronized(this) {
             cachedVerses?.let { return it }
-            val startedAt = System.nanoTime()
             val list = ArrayList<QuranVerse>(6236)
             context.assets.open("quran/quran_uthmani.txt").bufferedReader().useLines { lines ->
                 lines.forEach { raw ->
@@ -208,7 +207,6 @@ internal object QuranRepo {
                 }
             }
             cachedVerses = list
-            Perf.span("quran_repo_parse|thread=" + Thread.currentThread().name, System.nanoTime() - startedAt)
             return list
         }
     }
