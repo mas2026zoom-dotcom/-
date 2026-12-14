@@ -178,13 +178,26 @@ internal fun MushafReader(
                     }
                 }
             }
-            HorizontalPager(
-                state = pager,
-                modifier = Modifier.fillMaxSize(),
-                reverseLayout = true,
-                beyondViewportPageCount = 1
-            ) { index ->
-                QuranPageBody(index + 1, (base * scale).coerceIn(13f, 40f), shrink = scale <= 1.001f)
+            // The verse index is normally already warm from app launch. If it is
+            // not (a cold deep link straight into the reader), build it off the
+            // main thread and hold the page until it is there, instead of
+            // parsing the whole Quran inside a composition.
+            var textReady by remember { mutableStateOf(QPageText.isReady()) }
+            LaunchedEffect(Unit) {
+                if (!textReady) {
+                    withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { QPageText.warm(context) } }
+                    textReady = true
+                }
+            }
+            if (textReady) {
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxSize(),
+                    reverseLayout = true,
+                    beyondViewportPageCount = 1
+                ) { index ->
+                    QuranPageBody(index + 1, (base * scale).coerceIn(13f, 40f), shrink = scale <= 1.001f)
+                }
             }
         }
 

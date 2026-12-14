@@ -121,14 +121,11 @@ class MainActivity : ComponentActivity() {
         Perf.enabled = intent?.getStringExtra("perf") == "1"
         Perf.mark("launch")
         super.onCreate(savedInstanceState)
-        val initialThemeMode = runCatching {
-            runBlocking(Dispatchers.IO) { SettingsRepository(this@MainActivity).settings.first().themeMode }
-        }.getOrDefault("SYSTEM")
-        val initialDark = when (initialThemeMode) {
-            "DARK" -> true
-            "LIGHT" -> false
-            else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        }
+        // This used to block on a DataStore read before it drew anything, which
+        // is a stall on the main thread during cold start. The window now takes
+        // the system theme and the saved theme applies a frame later, behind the
+        // splash, which is exactly what the splash is for.
+        val initialDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val initialBarColor = if (initialDark) android.graphics.Color.rgb(8, 8, 11) else android.graphics.Color.rgb(247, 243, 234)
         window.statusBarColor = initialBarColor
         window.navigationBarColor = initialBarColor
@@ -136,7 +133,7 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = if (initialDark) 0 else
             android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         PrayerNotificationScheduler.createChannel(this)
-        setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { App(initialThemeMode) } }
+        setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { App("SYSTEM") } }
     }
 
     override fun onResume() {
@@ -229,11 +226,23 @@ private val duas = listOf(
     }
     BackHandler(enabled = pageStack.isNotEmpty() || page.isNotEmpty() || tabStack.isNotEmpty() || tab != Tab.HOME) { goBack() }
     val zone = remember { ZoneId.systemDefault() }
-    var appNow by remember { mutableStateOf(ZonedDateTime.now(zone)) }
+    // Only the date matters up here. Recomputing it every minute recomposed the
+    // whole app shell once a minute for nothing.
+    var today by remember { mutableStateOf(ZonedDateTime.now(zone).toLocalDate()) }
     LaunchedEffect(zone) {
-        while (true) { appNow = ZonedDateTime.now(zone); delay(60_000) }
+        while (true) {
+            delay(60_000)
+            val fresh = ZonedDateTime.now(zone).toLocalDate()
+            if (fresh != today) today = fresh
+        }
     }
-    val today = appNow.toLocalDate()
+    // Read and index the Quran text once, off the main thread, at launch, so the
+    // reader never has to parse 1.37 MB of text while the reader is opening.
+    LaunchedEffect(Unit) {
+        if (!QPageText.isReady()) {
+            withContext(Dispatchers.Default) { runCatching { QPageText.warm(context) } }
+        }
+    }
     if (Perf.enabled) {
         val perfDest = androidx.compose.runtime.rememberUpdatedState("tab=" + tab.name + "|page=" + page)
         LaunchedEffect(Unit) {
@@ -497,8 +506,11 @@ private fun prayerIcon(name: String) = when (name) {
     var now by remember { mutableStateOf(ZonedDateTime.now(zone)) }
     LaunchedEffect(zone) {
         while (true) {
-            now = ZonedDateTime.now(zone)
-            delay(20_000)
+            delay(5_000)
+            val fresh = ZonedDateTime.now(zone)
+            // Nothing on this page changes inside a minute, so only take a new
+            // value when the minute turns over.
+            if (fresh.minute != now.minute || fresh.dayOfYear != now.dayOfYear) now = fresh
         }
     }
     val t = nur
@@ -842,7 +854,8 @@ private fun arabicDigits(value: String): String {
     val context = LocalContext.current
     val favoriteId = "$category:$index"
     val favoritesKey = "adhkar"
-    var favorite by remember(favoriteId) { mutableStateOf(savedSet(context, favoritesKey).contains(favoriteId)) }
+    val savedFavorites = remember(favoritesKey) { savedSet(context, favoritesKey) }
+    var favorite by remember(favoriteId) { mutableStateOf(savedFavorites.contains(favoriteId)) }
     val activeList = when (category) {
         "بعد الصلاة" -> afterPrayerDhikr
         else -> dhikrList
@@ -1526,6 +1539,10 @@ private fun QuickTile(
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val t = nur
+    // One geometry for the bar and the pill inside it.
+    val BarHeight = 56.dp
+    val BarInset = 4.dp
+    val BarRadius = 28.dp
     // Laid out left-to-right on purpose: the capsule's travel is a plain
     // distance from the left edge, so it never depends on which way the row
     // reads. The tabs themselves are in mushaf order, right to left.
@@ -1538,7 +1555,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     ) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
             BoxWithConstraints(
-                Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 10.dp, vertical = 12.dp)
+                Modifier.fillMaxWidth().height(BarHeight + 24.dp).padding(horizontal = 10.dp, vertical = 12.dp)
             ) {
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 val slot = with(density) { maxWidth.toPx() } / items.size
@@ -1561,17 +1578,23 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                     }
                 }
                 Box(Modifier.fillMaxSize()) {
+                    // The bar and the pill share one radius and one inset, so the
+                    // two curves nest: the pill is 4dp inside the bar on every
+                    // side and its corner radius is the bar's radius minus that
+                    // 4dp. Before this the pill was pinned to the top edge, sat on
+                    // the outline and left a 20dp gap underneath.
                     Box(
                         Modifier.fillMaxSize()
-                            .clip(RoundedCornerShape(percent = 50))
+                            .clip(RoundedCornerShape(BarRadius))
                             .background(t.canvasSoft.copy(alpha = 0.92f))
-                            .border(1.dp, t.accent.copy(alpha = 0.28f), RoundedCornerShape(percent = 50))
+                            .border(1.dp, t.accent.copy(alpha = 0.28f), RoundedCornerShape(BarRadius))
                     )
                     Row(
-                        Modifier.align(Alignment.TopStart)
+                        Modifier.align(Alignment.CenterStart)
                             .offset { androidx.compose.ui.unit.IntOffset((centre.value - capsuleWidth / 2f).roundToInt(), 0) }
                             .onSizeChanged { capsuleWidth = it.width }
-                            .clip(RoundedCornerShape(percent = 50))
+                            .height(BarHeight - BarInset * 2)
+                            .clip(RoundedCornerShape(BarRadius - BarInset))
                             .background(
                                 Brush.linearGradient(
                                     listOf(Color(0xFFFBE8C4), t.accent, Nur.AmberDeep),
@@ -1579,7 +1602,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                                     end = androidx.compose.ui.geometry.Offset(150f, 130f)
                                 )
                             )
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl) {

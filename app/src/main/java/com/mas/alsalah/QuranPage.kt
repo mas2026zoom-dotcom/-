@@ -124,6 +124,7 @@ internal object QPageText {
     private var index: Map<Int, QuranVerse>? = null
     private var bismillah: String = ""
 
+    @Synchronized
     private fun index(context: Context): Map<Int, QuranVerse> {
         index?.let { return it }
         val map = HashMap<Int, QuranVerse>(7000)
@@ -139,6 +140,17 @@ internal object QPageText {
         return bismillah
     }
 
+    fun isReady(): Boolean = index != null
+
+    /** Build the verse index and the page blocks for [pages] on whatever thread
+     *  calls this. Used to warm the text off the main thread at launch. */
+    @Synchronized
+    fun warm(context: Context, pages: IntArray = intArrayOf(1, 2, 3)) {
+        index(context)
+        for (page in pages) blocksFor(context, page)
+    }
+
+    @Synchronized
     fun blocksFor(context: Context, page: Int): List<QBlock> {
         cache[page]?.let { return it }
         val startedAt = System.nanoTime()

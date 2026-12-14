@@ -51,6 +51,7 @@ PY
   read -r X Y < /tmp/xy.txt
   if [ -n "$X" ]; then adb shell input tap "$X" "$Y"; echo "tapped $1 at $X $Y"; else echo "not found: $1"; fi
 }
+shot() { adb exec-out screencap -p > "perf/$1.png"; }
 perf_lines() { adb logcat -d | grep -E "PERF|Displayed $PKG"; }
 
 echo "########## 1. COLD START TO FIRST FRAME (3 runs)"
@@ -97,5 +98,12 @@ adb logcat -c
 for i in 1 2 3 4 5 6; do adb shell input swipe 1000 1200 80 1200 120; sleep 3; done
 perf_lines | grep -E "turn_begin|mushaf_page_ready|fit_cache|blocks_for|quran_fit_compute" | tail -40
 
+echo "########## 6. BOTTOM BAR GEOMETRY SHOTS (first tab, middle tab, last tab)"
+adb shell am force-stop $PKG; sleep 3
+adb shell am start -n $PKG/.MainActivity > /dev/null 2>&1
+sleep 10
+shot bar-1-home
+tap_text "القبلة"; sleep 4; shot bar-2-qibla
+tap_text "المزيد"; sleep 4; shot bar-3-more
 adb logcat -d > perf/logcat-full.txt || true
 echo "########## DONE"
