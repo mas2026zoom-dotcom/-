@@ -46,6 +46,10 @@ internal object Perf {
 
     fun dump(where: String) {
         if (!enabled) return
+        if (counts.isEmpty()) {
+            Log.i(TAG, "recompose|" + where + "|(none)")
+            return
+        }
         counts.entries.sortedBy { it.key }.forEach { (name, value) ->
             Log.i(TAG, "recompose|" + where + "|" + name + "=" + value)
         }

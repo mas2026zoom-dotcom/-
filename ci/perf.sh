@@ -29,6 +29,10 @@ adb emu geo fix 29.9187 31.2001 || true
 # The emulator runner turns animations off for stability. Measure with them on:
 # the splash fade, the screen crossfade and the capsule spring are animations.
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 1; done
+# the display must stay on: a sleeping screen swallows adb input and then the app
+# is idle for the wrong reason
+adb shell svc power stayon true || true
+adb shell settings put system screen_off_timeout 1800000 || true
 adb shell dumpsys package $PKG | grep -E "versionCode|versionName" | head -2
 
 tap_text() {
@@ -51,6 +55,7 @@ PY
   read -r X Y < /tmp/xy.txt
   if [ -n "$X" ]; then adb shell input tap "$X" "$Y"; echo "tapped $1 at $X $Y"; else echo "not found: $1"; fi
 }
+wake() { adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1; adb shell wm dismiss-keyguard > /dev/null 2>&1; }
 perf_lines() { adb logcat -d | grep -E "PERF|Displayed $PKG"; }
 
 echo "########## 1. COLD START TO FIRST FRAME (3 runs)"
@@ -64,6 +69,7 @@ for i in 1 2 3; do
   perf_lines | grep -E "Displayed|splash_gone|first_frame" | head -5
 done
 
+wake
 echo "########## 2. TAB SWITCH: tap to first frame of the new screen"
 adb logcat -c
 tap_text "القبلة"; sleep 4
@@ -72,11 +78,13 @@ tap_text "المسبحة"; sleep 4
 tap_text "الرئيسية"; sleep 4
 perf_lines | grep -E "first_frame" | tail -8
 
+wake
 echo "########## 3. IDLE RECOMPOSITION, home, 20 seconds"
 adb logcat -c
 sleep 21
 perf_lines | grep -E "recompose\|window10s" | tail -20
 
+wake
 echo "########## 4. ADHKAR: ten taps on the dhikr"
 tap_text "الأذكار"; sleep 4
 adb logcat -c
@@ -84,6 +92,7 @@ for i in $(seq 1 10); do adb shell input tap 540 900; sleep 0.4; done
 sleep 2
 perf_lines | grep -E "recompose\|window10s|first_frame" | tail -10
 
+wake
 echo "########## 5. MUSHAF: first open, then six page turns"
 adb shell am force-stop $PKG; sleep 3
 adb logcat -c
@@ -93,8 +102,11 @@ echo "--- first open"
 grep -E "Status|TotalTime" perf/mushaf-open.txt
 perf_lines | grep -E "quran_repo_parse|quran_index_build|blocks_for|fit_cache|quran_fit_compute|first_frame|splash_gone" | head -25
 echo "--- page turns (6 swipes)"
+perf_lines | grep -E "turn_begin|mushaf_page_ready" > perf/mushaf-open-turns.txt || true
+cat perf/mushaf-open-turns.txt
+wake
 adb logcat -c
-for i in 1 2 3 4 5 6; do adb shell input swipe 1000 1200 80 1200 120; sleep 3; done
+for i in 1 2 3 4 5 6; do wake; adb shell input swipe 1000 1200 80 1200 120; sleep 3; done
 perf_lines | grep -E "turn_begin|mushaf_page_ready|fit_cache|blocks_for|quran_fit_compute" | tail -40
 
 adb logcat -d > perf/logcat-full.txt || true
