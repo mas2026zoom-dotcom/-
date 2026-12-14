@@ -410,8 +410,11 @@ private val duas = listOf(
                 if (page.isEmpty()) BottomBar(tab, selectTab)
             }
             var splash by remember { mutableStateOf(true) }
-            LaunchedEffect(Unit) { delay(900); splash = false }
-            val splashAlpha by animateFloatAsState(if (splash) 1f else 0f, tween(450), label = "splash")
+            // No artificial wait any more: the splash holds for a short beat and
+            // then fades. It used to sit for 900ms and then take another 450ms to
+            // fade, all of it in front of a screen that was already drawn.
+            LaunchedEffect(Unit) { delay(200); splash = false }
+            val splashAlpha by animateFloatAsState(if (splash) 1f else 0f, tween(240), label = "splash")
             LaunchedEffect(splashAlpha) {
                 if (splashAlpha <= 0.01f) Perf.since("launch", "splash_gone")
             }
