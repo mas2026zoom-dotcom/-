@@ -21,7 +21,25 @@ adb shell getprop persist.sys.locale
 adb shell getprop persist.sys.language
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
-adb install -r apk/app-debug.apk || exit 1
+# install-over proof: put the build the owner already has on first, then this
+# build over it with no uninstall. A different signing key would make adb refuse
+# with INSTALL_FAILED_UPDATE_INCOMPATIBLE.
+mkdir -p apkold
+curl -sSL -o apkold/al-salah-3.2.1.apk https://github.com/mas2026zoom-dotcom/-/releases/download/v3.2.1/al-salah-3.2.1.apk
+if adb install -r apkold/al-salah-3.2.1.apk; then
+  adb shell dumpsys package $PKG | grep -E "versionCode|versionName" | head -2
+  adb shell input keyevent KEYCODE_HOME; sleep 8
+  adb exec-out screencap -p > shots/90-icon-before-home.png
+  adb shell input swipe 540 2000 540 700 300; sleep 5
+  adb exec-out screencap -p > shots/91-icon-before-drawer.png
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  echo "== installing the new build OVER 3.2.1, no uninstall"
+  if adb install -r apk/app-debug.apk; then echo "RESULT: install-over SUCCEEDED"; else echo "RESULT: install-over FAILED"; exit 1; fi
+  adb shell dumpsys package $PKG | grep -E "versionCode|versionName" | head -2
+else
+  echo "RESULT: could not install the delivered build"
+  adb install -r apk/app-debug.apk || exit 1
+fi
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
 adb shell cmd uimode night yes || true
 adb emu geo fix 29.9187 31.2001 || true
