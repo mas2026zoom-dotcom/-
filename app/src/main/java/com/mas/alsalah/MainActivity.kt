@@ -118,8 +118,10 @@ private val HeritageCream = Color(0xFFDCEBFF)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        Perf.enabled = intent?.getStringExtra("perf") == "1"
+        // adb can send this as an int or a string extra; accept either.
+        Perf.enabled = intent?.extras?.get("perf")?.toString() == "1"
         Perf.mark("launch")
+        if (Perf.enabled) android.util.Log.i(Perf.TAG, "perf_enabled")
         super.onCreate(savedInstanceState)
         val initialThemeMode = runCatching {
             runBlocking(Dispatchers.IO) { SettingsRepository(this@MainActivity).settings.first().themeMode }
