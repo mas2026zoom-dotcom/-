@@ -128,6 +128,19 @@ internal fun MushafReader(
         Box(Modifier.fillMaxWidth().height(1.dp).background(QPage.Rule))
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // Everything below reads the verse index, including the type-size
+            // scan for the densest pages, so the gate has to wrap all of it. On a
+            // cold deep link the index is built off the main thread and the page
+            // is held for the length of that build instead of the whole Quran
+            // being parsed inside a composition on the main thread.
+            var textReady by remember { mutableStateOf(QPageText.isReady()) }
+            LaunchedEffect(Unit) {
+                if (!textReady) {
+                    withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { QPageText.warm(context) } }
+                    textReady = true
+                }
+            }
+            if (!textReady) return@BoxWithConstraints
             val base = rememberPageTypeSize(maxWidth, maxHeight)
             // A one-shot, opt-in check of every page on this exact viewport, so a
             // page that cannot fit is found by the build rather than by a reader.
@@ -178,26 +191,13 @@ internal fun MushafReader(
                     }
                 }
             }
-            // The verse index is normally already warm from app launch. If it is
-            // not (a cold deep link straight into the reader), build it off the
-            // main thread and hold the page until it is there, instead of
-            // parsing the whole Quran inside a composition.
-            var textReady by remember { mutableStateOf(QPageText.isReady()) }
-            LaunchedEffect(Unit) {
-                if (!textReady) {
-                    withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { QPageText.warm(context) } }
-                    textReady = true
-                }
-            }
-            if (textReady) {
-                HorizontalPager(
-                    state = pager,
-                    modifier = Modifier.fillMaxSize(),
-                    reverseLayout = true,
-                    beyondViewportPageCount = 1
-                ) { index ->
-                    QuranPageBody(index + 1, (base * scale).coerceIn(13f, 40f), shrink = scale <= 1.001f)
-                }
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize(),
+                reverseLayout = true,
+                beyondViewportPageCount = 1
+            ) { index ->
+                QuranPageBody(index + 1, (base * scale).coerceIn(13f, 40f), shrink = scale <= 1.001f)
             }
         }
 

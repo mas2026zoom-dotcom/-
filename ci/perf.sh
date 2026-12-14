@@ -107,7 +107,7 @@ perf_lines | grep -E "turn_begin|mushaf_page_ready" > perf/mushaf-open-turns.txt
 cat perf/mushaf-open-turns.txt
 wake
 adb logcat -c
-for i in 1 2 3 4 5 6; do wake; adb shell input swipe 1000 1200 80 1200 120; sleep 3; done
+for i in 1 2 3 4 5 6; do wake; tap_text "الصفحة التالية"; sleep 3; done
 perf_lines | grep -E "turn_begin|mushaf_page_ready|fit_cache|blocks_for|quran_fit_compute" | tail -40
 
 echo "########## 6. BOTTOM BAR GEOMETRY SHOTS (first tab, middle tab, last tab)"

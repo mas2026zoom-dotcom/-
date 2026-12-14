@@ -135,6 +135,12 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = if (initialDark) 0 else
             android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         PrayerNotificationScheduler.createChannel(this)
+        // Read and index the Quran text on a background thread from the moment the
+        // process starts, so opening the reader never parses it on the main thread
+        // and never waits for it either.
+        if (!QPageText.isReady()) {
+            Thread({ runCatching { QPageText.warm(applicationContext) } }, "quran-warm").start()
+        }
         setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { App("SYSTEM") } }
     }
 
