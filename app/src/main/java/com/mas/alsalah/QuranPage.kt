@@ -67,6 +67,31 @@ internal object QPageFit {
     fun put(key: String, value: Pair<Float, Boolean>) { memo.put(key, value) }
     fun keyOf(page: Int, baseSp: Float, widthPx: Int, heightPx: Int, shrink: Boolean): String =
         page.toString() + "|" + baseSp + "|" + widthPx + "|" + heightPx + "|" + shrink
+
+    /**
+     * Measure one page away from the main thread and keep the answer. Each call
+     * builds its own TextMeasurer: TextMeasurer is not safe to share between
+     * threads, and building one is cheap next to measuring a page.
+     */
+    fun compute(
+        context: Context,
+        page: Int,
+        baseSp: Float,
+        widthPx: Int,
+        heightPx: Int,
+        density: androidx.compose.ui.unit.Density,
+        shrink: Boolean,
+        resolver: androidx.compose.ui.text.font.FontFamily.Resolver,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection
+    ): Pair<Float, Boolean> {
+        val key = keyOf(page, baseSp, widthPx, heightPx, shrink)
+        get(key)?.let { return it }
+        val measurer = androidx.compose.ui.text.TextMeasurer(resolver, density, layoutDirection, 8)
+        val (size, excess) = fitSizeFor(measurer, context, page, baseSp, widthPx, heightPx, density, shrink)
+        val value = size to (excess <= 0)
+        put(key, value)
+        return value
+    }
 }
 
 internal object QPage {
@@ -385,8 +410,26 @@ internal fun QuranPageBody(
     shrink: Boolean = true
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val (fitted, fits) = rememberPageSize(page, sizeSp, maxWidth, maxHeight, shrink)
-        PageColumn(page, fitted, fits, Modifier.fillMaxSize())
+        val context = LocalContext.current
+        val density = LocalDensity.current
+        val resolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
+        val layoutDir = LocalLayoutDirection.current
+        val widthPx = with(density) { maxWidth.roundToPx() }
+        val heightPx = with(density) { maxHeight.roundToPx() }
+        val key = QPageFit.keyOf(page, sizeSp, widthPx, heightPx, shrink)
+        // The fitted size is measured off the main thread. A page the reader
+        // already visited, or one that was prewarmed, is in the cache and this
+        // costs nothing at all; a cold page draws at the base size for a frame
+        // or two instead of stalling the swipe.
+        var fit by remember(key) { mutableStateOf(QPageFit.get(key)) }
+        LaunchedEffect(key) {
+            if (fit == null) {
+                fit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    QPageFit.compute(context, page, sizeSp, widthPx, heightPx, density, shrink, resolver, layoutDir)
+                }
+            }
+        }
+        PageColumn(page, fit?.first ?: sizeSp, fit?.second ?: true, Modifier.fillMaxSize())
     }
 }
 

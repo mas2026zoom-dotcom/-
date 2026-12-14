@@ -40,7 +40,23 @@ else
   echo "RESULT: could not install the delivered build"
   adb install -r apk/app-debug.apk || exit 1
 fi
+
+# Page-turn smoothness: how many frames the mushaf drops while turning pages.
+mushaf_jank() {
+  local tag=$1
+  adb shell am force-stop $PKG
+  adb shell am start -S -n $PKG/.MainActivity --es open mushaf:2 > /dev/null 2>&1
+  sleep 14
+  adb shell dumpsys gfxinfo $PKG reset > /dev/null
+  for i in $(seq 1 20); do adb shell input swipe 950 1250 150 1250 150; sleep 0.7; done
+  sleep 2
+  adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" > "shots/jank-$tag.txt"
+  echo "== JANK $tag =="
+  cat "shots/jank-$tag.txt"
+}
+mushaf_jank baseline
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p || true; done
+mushaf_jank fixed
 adb shell cmd uimode night yes || true
 adb emu geo fix 29.9187 31.2001 || true
 shot() { adb exec-out screencap -p > "shots/$1.png"; }

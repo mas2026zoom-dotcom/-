@@ -151,6 +151,24 @@ internal fun MushafReader(
                     )
                 }
             }
+            // Warm the pages on both sides of the one being read, off the main
+            // thread, so a swipe finds the fitted size already measured.
+            val fitResolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
+            val fitDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+            LaunchedEffect(pager.currentPage, base, scale, maxWidth, maxHeight) {
+                val widthPx = with(density) { maxWidth.roundToPx() }
+                val heightPx = with(density) { maxHeight.roundToPx() }
+                val sizeSp = (base * scale).coerceIn(13f, 40f)
+                val shrink = scale <= 1.001f
+                withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    for (offset in intArrayOf(1, 2, -1)) {
+                        val target = pager.currentPage + 1 + offset
+                        if (target in 1..QPage.PAGES) {
+                            QPageFit.compute(context, target, sizeSp, widthPx, heightPx, density, shrink, fitResolver, fitDirection)
+                        }
+                    }
+                }
+            }
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
