@@ -16,8 +16,8 @@ android {
         applicationId = "com.mas.alsalah"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "3.2.3"
+        versionCode = 17
+        versionName = "3.2.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

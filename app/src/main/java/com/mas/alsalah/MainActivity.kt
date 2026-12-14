@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -1502,29 +1503,93 @@ private fun QuickTile(
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val t = nur
+    // Laid out left-to-right on purpose: the capsule's travel is a plain
+    // distance from the left edge, so it never depends on which way the row
+    // reads. The tabs themselves are in mushaf order, right to left.
+    val items = Tab.values().reversed()
+    val index = items.indexOf(selected).coerceAtLeast(0)
+    var capsuleWidth by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Column(
         Modifier.fillMaxWidth()
             .background(Brush.verticalGradient(listOf(t.canvas.copy(alpha = 0f), t.canvas.copy(alpha = 0.96f))))
     ) {
-        Row(
-            Modifier.fillMaxWidth().nurHairlineTop(t.hair).padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-        ) {
-            Tab.values().reversed().forEach { item ->
-                val active = item == selected
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(2.dp)).clickable { onSelect(item) }.padding(vertical = 3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        item.icon, contentDescription = item.label,
-                        tint = if (active) t.accent else t.faint, modifier = Modifier.size(19.dp)
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 10.dp, vertical = 12.dp)
+            ) {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val slot = with(density) { maxWidth.toPx() } / items.size
+                // One Animatable drives the capsule. It is read inside offset{}
+                // so a frame of movement re-places the capsule without
+                // recomposing the bar or any of the screens behind it.
+                val centre = remember { androidx.compose.animation.core.Animatable(0f) }
+                var placed by remember { androidx.compose.runtime.mutableStateOf(false) }
+                LaunchedEffect(index, slot) {
+                    if (slot <= 0f) return@LaunchedEffect
+                    val target = slot * (index + 0.5f)
+                    if (!placed) {
+                        centre.snapTo(target)
+                        placed = true
+                    } else {
+                        centre.animateTo(
+                            target,
+                            androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 380f)
+                        )
+                    }
+                }
+                Box(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(t.canvasSoft.copy(alpha = 0.92f))
+                            .border(1.dp, t.accent.copy(alpha = 0.28f), RoundedCornerShape(percent = 50))
                     )
-                    Text(
-                        item.label, fontSize = 8.sp, letterSpacing = 0.8.sp, fontFamily = PlexArabic, maxLines = 1,
-                        color = if (active) t.accent else t.faint
-                    )
+                    Row(
+                        Modifier.align(Alignment.TopStart)
+                            .offset { androidx.compose.ui.unit.IntOffset((centre.value - capsuleWidth / 2f).roundToInt(), 0) }
+                            .onSizeChanged { capsuleWidth = it.width }
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFFFBE8C4), t.accent, Nur.AmberDeep),
+                                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                                    end = androidx.compose.ui.geometry.Offset(150f, 130f)
+                                )
+                            )
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Icon(
+                                items[index].icon, contentDescription = items[index].label,
+                                tint = t.onAccent, modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                items[index].label, fontSize = 9.sp, letterSpacing = 0.4.sp,
+                                fontFamily = PlexArabic, color = t.onAccent, maxLines = 1,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxSize()) {
+                        items.forEach { item ->
+                            val active = item == selected
+                            Box(
+                                Modifier.weight(1f).fillMaxHeight()
+                                    .clip(RoundedCornerShape(percent = 50))
+                                    .clickable { onSelect(item) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (!active) {
+                                    Icon(
+                                        item.icon, contentDescription = item.label,
+                                        tint = Color(0x85F6F1E7), modifier = Modifier.size(21.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1802,4 +1867,3 @@ private fun DuasPage(back: () -> Unit) {
         }
     }
 }
-
