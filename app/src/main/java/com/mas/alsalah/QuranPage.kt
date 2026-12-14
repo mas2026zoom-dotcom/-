@@ -433,14 +433,20 @@ internal fun QuranPageBody(
         // already visited, or one that was prewarmed, is in the cache and this
         // costs nothing at all; a cold page draws at the base size for a frame
         // or two instead of stalling the swipe.
+        val syncMeasurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 8)
         var fit by remember(key) {
-            mutableStateOf(if (QPageFit.syncMode) QPageFit.get(key) ?: run {
-                val cachedMeasurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 8)
-                val (size, excess) = fitSizeFor(cachedMeasurer, context, page, sizeSp, widthPx, heightPx, density, shrink)
-                val value = size to (excess <= 0)
-                QPageFit.put(key, value)
-                value
-            } else QPageFit.get(key))
+            val sync = QPageFit.syncMode
+            val known = QPageFit.get(key)
+            mutableStateOf(
+                if (known != null) known
+                else if (!sync) null
+                else {
+                    val (size, excess) = fitSizeFor(syncMeasurer, context, page, sizeSp, widthPx, heightPx, density, shrink)
+                    val value = size to (excess <= 0)
+                    QPageFit.put(key, value)
+                    value
+                }
+            )
         }
         LaunchedEffect(key) {
             if (fit == null) {
